@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { plan } from './plan.js';
+import { initInterior } from './interior.js';
 
 const $ = id => document.getElementById(id);
 const host = $('canvas-host'), stage = $('stage');
@@ -40,8 +41,8 @@ sun.shadow.normalBias=.035;sun.shadow.bias=-.0004;sun.shadow.radius=4;
 scene.add(sun);
 const fillLight=new THREE.DirectionalLight(0xd4e8f5,.7);fillLight.position.set(6,5,-5);scene.add(fillLight);
 const model=new THREE.Group();scene.add(model);
-const floors=new THREE.Group(), walls=new THREE.Group(), fixtures=new THREE.Group(), dimensions=new THREE.Group();
-model.add(floors,walls,fixtures,dimensions);dimensions.visible=false;
+const floors=new THREE.Group(), walls=new THREE.Group(), fixtures=new THREE.Group(), customFurniture=new THREE.Group(), dimensions=new THREE.Group();
+model.add(floors,walls,fixtures,customFurniture,dimensions);dimensions.visible=false;
 const labels=[];let selected='all',view='3d',wallHeight=1,transition=null;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const materials={
@@ -155,10 +156,7 @@ const tapPoints=[new THREE.Vector3(px(790),.91,pz(260)),new THREE.Vector3(px(790
 const tap=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tapPoints),20,.012,8,false),materials.metal);fixtures.add(tap);
 box(fixtures,635,332,46,37,.018,materials.frame,.90);
 for(const [x,z,r] of [[647,342,.075],[668,356,.085]])cylinder(fixtures,x,z,r,.008,materials.sink,.92);
-// Refrigerator left of the counter, shoe cabinet left of the entrance.
-box(fixtures,550,310,65,70,1.76,materials.white);
-box(fixtures,551,309,63,2,.55,materials.white,1.17);box(fixtures,551,309,63,2,1.10,materials.white,.035);
-box(fixtures,606,306,2,2,.25,materials.metal,1.36);box(fixtures,606,306,2,2,.32,materials.metal,.65);
+// Shoe cabinet left of the entrance (refrigerator removed).
 box(fixtures,440,400,30,55,1.03,materials.oak);
 box(fixtures,439,399,32,57,.035,materials.counter,1.03);
 box(fixtures,470,402,1,24,.88,materials.oak,.06);box(fixtures,470,428,1,24,.88,materials.oak,.06);
@@ -178,11 +176,7 @@ cylinder(toilet,393,466,.105,.008,materials.sink,.46,1.35);
 toilet.position.set(px(393),0,pz(460));
 for(const part of toilet.children)part.position.sub(toilet.position);
 toilet.rotation.y=Math.PI;
-// Utility appliances, without inventing any extra room or bed.
-box(fixtures,678,15,60,65,.86,materials.white);
-const washerDrum=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.025,40),materials.frame);washerDrum.rotation.x=Math.PI/2;washerDrum.position.set(px(708),.42,pz(81));fixtures.add(washerDrum);
-const washerGlass=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.028,40),materials.sink);washerGlass.rotation.x=Math.PI/2;washerGlass.position.set(px(708),.42,pz(82));fixtures.add(washerGlass);
-box(fixtures,681,80,53,1,.08,materials.counter,.73);
+// Boiler in the utility room (washer removed).
 box(fixtures,752,3,38,25,.67,materials.white,1.18);
 for(const x of [760,777])box(fixtures,x,13,2,2,.55,materials.metal,.63);
 
@@ -234,6 +228,7 @@ function setWallHeight(value){
 $('wall-height').addEventListener('input',e=>setWallHeight(e.target.value));
 $('low-wall').addEventListener('click',()=>setWallHeight(1));$('full-wall').addEventListener('click',()=>setWallHeight(2.35));
 $('show-fixtures').addEventListener('change',e=>fixtures.visible=e.target.checked);
+$('show-custom-furniture').addEventListener('change',e=>customFurniture.visible=e.target.checked);
 $('show-dimensions').addEventListener('change',e=>dimensions.visible=e.target.checked);
 $('auto-rotate').addEventListener('click',()=>{if(view==='top')setView('3d');controls.autoRotate=!controls.autoRotate;$('auto-rotate').setAttribute('aria-pressed',String(controls.autoRotate));});
 controls.addEventListener('start',()=>{transition=null;});
@@ -273,5 +268,123 @@ function frame(time){
 }
 renderer.setAnimationLoop(frame);
 $('wall-height').value=String(wallHeight);
-$('show-labels').checked=true;$('show-fixtures').checked=true;$('show-dimensions').checked=false;
+$('show-labels').checked=true;$('show-fixtures').checked=true;$('show-custom-furniture').checked=true;$('show-dimensions').checked=false;
 $('loading').hidden=true;stage.dataset.ready='true';stage.dataset.view='3d';announce('3D 공간을 열었습니다.');
+
+// 배치된 인테리어 가구를 3D로 자동 변환해 표시
+const furnMaterials={
+  bedFrame:new THREE.MeshStandardMaterial({color:0xb89c78,roughness:.72}),
+  mattress:new THREE.MeshStandardMaterial({color:0xf5f1e8,roughness:.85}),
+  blanket:new THREE.MeshStandardMaterial({color:0xdce5df,roughness:.88}),
+  pillow:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82}),
+  sofa:new THREE.MeshStandardMaterial({color:0x7c9c92,roughness:.85}),
+  sofaCushion:new THREE.MeshStandardMaterial({color:0x8fb0a5,roughness:.88}),
+  wood:new THREE.MeshStandardMaterial({color:0xc9ad86,roughness:.66}),
+  woodDark:new THREE.MeshStandardMaterial({color:0x7e664b,roughness:.65}),
+  wardrobe:new THREE.MeshStandardMaterial({color:0xebe7de,roughness:.75}),
+  screen:new THREE.MeshStandardMaterial({color:0x222c30,roughness:.25,metalness:.35}),
+  generic:new THREE.MeshStandardMaterial({color:0xc7d6da,roughness:.72})
+};
+
+function addLocalBox(parent,x,y,z,w,h,d,mat){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  mesh.position.set(x,y+h/2,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+
+function buildCustomFurniture3D(items){
+  clearGroup(customFurniture);
+  for(const item of items){
+    const g=new THREE.Group();
+    const w=cm(item.w), d=cm(item.d);
+    g.position.set(px(item.x),0,pz(item.z));
+    g.rotation.y=-THREE.MathUtils.degToRad(item.rotation||0);
+
+    if(item.type==='bed'){
+      addLocalBox(g,0,0,0,w,.22,d,furnMaterials.bedFrame);
+      addLocalBox(g,0,.22,0,w*.96,.24,d*.95,furnMaterials.mattress);
+      addLocalBox(g,0,0,-d/2+.04,w,.92,.08,furnMaterials.bedFrame);
+      addLocalBox(g,0,.46,d*.12,w*.98,.05,d*.66,furnMaterials.blanket);
+      const pillowCount=w>=1.35?2:1;
+      const pw=(w*.78)/pillowCount-.04;
+      for(let i=0;i<pillowCount;i++){
+        const ox=pillowCount===1?0:(i===0?-pw/2-.04:pw/2+.04);
+        addLocalBox(g,ox,.46,-d/2+.26,pw,.10,.30,furnMaterials.pillow);
+      }
+    }else if(item.type==='sofa'){
+      const arm=Math.min(.16,w*.12), back=Math.min(.20,d*.26);
+      addLocalBox(g,0,.04,0,w,.34,d,furnMaterials.sofa);
+      addLocalBox(g,0,.38,-d/2+back/2,w,.40,back,furnMaterials.sofa);
+      addLocalBox(g,-w/2+arm/2,.38,back/2,arm,.20,d-back,furnMaterials.sofa);
+      addLocalBox(g,w/2-arm/2,.38,back/2,arm,.20,d-back,furnMaterials.sofa);
+      addLocalBox(g,0,.38,back/2,w-arm*2-.02,.08,d-back-.04,furnMaterials.sofaCushion);
+    }else if(item.type==='desk'||item.type==='table'){
+      const h=.74, top=.045, leg=.05;
+      addLocalBox(g,0,h-top,0,w,top,d,furnMaterials.wood);
+      const lx=w/2-leg/2-.03, lz=d/2-leg/2-.03;
+      for(const sx of [-1,1])for(const sz of [-1,1])addLocalBox(g,sx*lx,0,sz*lz,leg,h-top,leg,furnMaterials.woodDark);
+    }else if(item.type==='chair'){
+      const seatH=.44, backH=.82, leg=.04;
+      addLocalBox(g,0,seatH-.04,0,w,.04,d,furnMaterials.wood);
+      addLocalBox(g,0,seatH,-d/2+.025,w,backH-seatH,.04,furnMaterials.woodDark);
+      const lx=w/2-leg/2-.02, lz=d/2-leg/2-.02;
+      for(const sx of [-1,1])for(const sz of [-1,1])addLocalBox(g,sx*lx,0,sz*lz,leg,seatH-.04,leg,furnMaterials.woodDark);
+    }else if(item.type==='wardrobe'){
+      const h=1.95;
+      addLocalBox(g,0,0,0,w,h,d,furnMaterials.wardrobe);
+      addLocalBox(g,0,.04,d/2+.006,.008,h-.08,.01,furnMaterials.woodDark);
+      addLocalBox(g,-.05,.95,d/2+.015,.02,.18,.02,materials.metal);
+      addLocalBox(g,.05,.95,d/2+.015,.02,.18,.02,materials.metal);
+    }else if(item.type==='dresser'){
+      const h=.85;
+      addLocalBox(g,0,0,0,w,h,d,furnMaterials.wood);
+      for(let i=0;i<3;i++){
+        const y=.06+i*(h-.10)/3;
+        addLocalBox(g,0,y,d/2+.006,w-.06,(h-.16)/3,.012,furnMaterials.wardrobe);
+        addLocalBox(g,0,y+(h-.16)/6,d/2+.016,.14,.02,.018,materials.metal);
+      }
+    }else if(item.type==='bookshelf'){
+      const h=1.80, t=.03;
+      addLocalBox(g,-w/2+t/2,0,0,t,h,d,furnMaterials.woodDark);
+      addLocalBox(g,w/2-t/2,0,0,t,h,d,furnMaterials.woodDark);
+      addLocalBox(g,0,0,-d/2+.01,w,h,.02,furnMaterials.wood);
+      for(let i=0;i<=4;i++)addLocalBox(g,0,i*(h-t)/4,0,w-t*2,t,d,furnMaterials.wood);
+    }else if(item.type==='tvstand'){
+      const h=.46;
+      addLocalBox(g,0,0,0,w,h,d,furnMaterials.woodDark);
+      const tvW=Math.min(w*.78,1.25), tvH=tvW*.58;
+      addLocalBox(g,0,h,0,.18,.06,.14,materials.metal);
+      addLocalBox(g,0,h+.06,0,tvW,tvH,.04,furnMaterials.screen);
+    }else{
+      const h=item.h||.75;
+      addLocalBox(g,0,0,0,w,h,d,furnMaterials.generic);
+      addLocalBox(g,0,h,0,w+.01,.02,d+.01,furnMaterials.wood);
+    }
+    customFurniture.add(g);
+  }
+}
+
+// 상단 탭 전환 (3D 둘러보기 ↔ 인테리어 배치)
+function setMode(mode){
+  const is3D=mode==='3d';
+  $('workspace').dataset.mode=mode;
+  $('tab-3d').classList.toggle('active',is3D);
+  $('tab-3d').setAttribute('aria-selected',String(is3D));
+  $('tab-interior').classList.toggle('active',!is3D);
+  $('tab-interior').setAttribute('aria-selected',String(!is3D));
+  $('sidebar-3d').hidden=!is3D;
+  $('stage').hidden=!is3D;
+  $('sidebar-interior').hidden=is3D;
+  $('interior-stage').hidden=is3D;
+  if(is3D){
+    requestAnimationFrame(()=>resize());
+  }
+}
+
+$('tab-3d').addEventListener('click',()=>setMode('3d'));
+$('tab-interior').addEventListener('click',()=>setMode('interior'));
+
+initInterior({
+  onChange: items => buildCustomFurniture3D(items),
+  onGo3D: () => setMode('3d')
+});
+if(location.hash==='#interior')setMode('interior');

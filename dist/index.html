@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#182c36">
-  <meta name="description" content="함께 정리한 집 도면을 회전하고 확대하며 둘러보는 3D 공간 뷰어.">
-  <title>우리 집 · 3D 공간</title>
+  <meta name="description" content="함께 정리한 집 도면을 회전하고 확대하며 둘러보고, 2D 평면에서 가구를 배치하는 공간 뷰어.">
+  <title>우리 집 · 3D 공간 & 인테리어</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
@@ -13,11 +13,17 @@
 <body>
   <header class="header">
     <a class="brand" href="./" aria-label="우리 집 3D 처음 화면"><span class="brand-mark" aria-hidden="true">⌂</span><span>우리 집<span class="brand-sub">3D SPACE</span></span></a>
+    <nav class="mode-tabs" role="tablist" aria-label="화면 전환">
+      <button id="tab-3d" class="mode-tab active" role="tab" aria-selected="true" aria-controls="panel-3d">3D 둘러보기</button>
+      <button id="tab-interior" class="mode-tab" role="tab" aria-selected="false" aria-controls="panel-interior">인테리어 배치</button>
+    </nav>
     <div class="header-note">기억을 모아 만든 공간</div>
-    <span class="version">기준안 07 · 침대 제외</span>
+    <span class="version">기준안 07 · 인테리어</span>
   </header>
-  <main class="workspace">
-    <aside class="sidebar" aria-label="공간과 보기 설정">
+
+  <main class="workspace" id="workspace" data-mode="3d">
+    <!-- 3D 둘러보기 왼쪽 패널 -->
+    <aside class="sidebar" id="sidebar-3d" aria-label="공간과 보기 설정">
       <div class="intro"><span class="eyebrow">나의 공간</span><h1>우리 집을<br>입체로 둘러보기</h1><p>드래그해서 돌리고,<br>휠로 가까이 들여다보세요.</p></div>
       <section class="panel-section"><h2>공간 선택</h2><div class="rooms" id="room-buttons"><button class="room active" data-room="all" aria-pressed="true"><span>집 전체</span><span class="room-sub">전체 구조</span></button></div></section>
       <section class="panel-section display-settings"><h2>보기 설정</h2>
@@ -25,12 +31,61 @@
         <input id="wall-height" type="range" min="0.35" max="2.35" step="0.05" value="1.00" aria-label="벽 표시 높이">
         <div class="wall-presets"><button id="low-wall" class="small-button selected" aria-pressed="true">낮은 벽</button><button id="full-wall" class="small-button" aria-pressed="false">전체 높이</button></div>
         <label class="switch-row"><span>공간 이름</span><input id="show-labels" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
-        <label class="switch-row"><span>가구·설비</span><input id="show-fixtures" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+        <label class="switch-row"><span>기본 설비</span><input id="show-fixtures" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+        <label class="switch-row"><span>배치한 가구</span><input id="show-custom-furniture" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
         <label class="switch-row"><span>치수 표시</span><input id="show-dimensions" type="checkbox"><span class="switch" aria-hidden="true"></span></label>
       </section>
       <details class="assumptions"><summary>치수와 가정</summary><p>큰방, 거실 가로, 보일러·세탁실은 알려주신 실측값을 따릅니다. 작은방·화장실과 가구 크기는 임시값입니다.</p><dl><div><dt>실내 높이</dt><dd>2.35m · 임시</dd></div><div><dt>외벽 / 내부벽</dt><dd>20 / 10cm · 임시</dd></div><div><dt>매물 전용면적</dt><dd>30.24㎡</dd></div></dl><p>이 모형은 확정된 배치를 보기 위한 초안으로, 매물 면적에 맞춰 구조를 변경하지 않았습니다. 창문 높이, 문 여는 방향, 마감과 설비 위치도 추정입니다.</p></details>
       <div class="sidebar-footer">손그림에서 시작한 우리 집</div>
     </aside>
+
+    <!-- 인테리어 배치 왼쪽 패널 -->
+    <aside class="sidebar" id="sidebar-interior" aria-label="가구 선택과 크기 설정" hidden>
+      <div class="intro-compact">
+        <span class="eyebrow">2D 평면 인테리어</span>
+        <h1>가구 고르고 배치하기</h1>
+        <p>가구를 고른 뒤 도면을 <strong>클릭</strong>하거나, 카드를 도면 위로 <strong>끌어서 놓으세요.</strong></p>
+      </div>
+
+      <section class="panel-section">
+        <h2>1. 가구 종류 선택</h2>
+        <div class="catalog-grid" id="furniture-catalog"></div>
+      </section>
+
+      <section class="panel-section">
+        <h2>2. 크기 입력 (cm)</h2>
+        <div class="size-form">
+          <div class="field-row">
+            <label for="furn-name">이름</label>
+            <input id="furn-name" type="text" maxlength="16" placeholder="예: 침대">
+          </div>
+          <div class="size-pair">
+            <div class="field-col">
+              <label for="furn-width">가로 (cm)</label>
+              <input id="furn-width" type="number" min="20" max="500" step="5" value="110">
+            </div>
+            <span class="size-x" aria-hidden="true">×</span>
+            <div class="field-col">
+              <label for="furn-depth">세로 (cm)</label>
+              <input id="furn-depth" type="number" min="20" max="500" step="5" value="200">
+            </div>
+          </div>
+          <button id="place-mode-btn" class="primary-button" type="button" aria-pressed="true">도면 클릭해서 놓기 (켜짐)</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>배치된 가구 (<span id="placed-count">0</span>)</h2>
+          <button id="clear-all-btn" class="text-danger-btn" type="button">전체 비우기</button>
+        </div>
+        <div class="placed-list" id="placed-list">
+          <p class="empty-hint">아직 놓인 가구가 없어요.</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 3D 뷰어 스테이지 -->
     <section class="stage" id="stage" aria-label="3D 집 뷰어">
       <div class="stage-heading"><span class="eyebrow">공간 미리보기</span><h2 id="selected-name">집 전체</h2><p id="selected-detail">가장 비슷하다고 확인한 배치</p></div>
       <div class="toolbar" aria-label="시점 선택"><button id="view-3d" class="tool selected" aria-pressed="true">3D 보기</button><button id="view-top" class="tool" aria-pressed="false">위에서</button><span class="toolbar-divider"></span><button id="reset-view" class="tool" title="시점과 확대 초기화">처음 시점</button></div>
@@ -42,7 +97,60 @@
       <div class="scale-note">배치 확인용 3D 모형</div>
       <div class="sr-only" id="live-status" aria-live="polite"></div>
     </section>
+
+    <!-- 2D 인테리어 평면 도면 스테이지 -->
+    <section class="stage interior-stage" id="interior-stage" aria-label="2D 평면 인테리어 배치" hidden>
+      <!-- 도면 상단 조작 바 -->
+      <div class="interior-topbar">
+        <div class="selection-bar" id="selection-bar">
+          <span class="selection-title" id="sel-furn-title">가구를 선택하면 여기서 돌리거나 지울 수 있어요</span>
+          <div class="selection-actions" id="selection-actions" hidden>
+            <button id="btn-rotate-ccw" class="bar-btn" type="button" title="반시계 방향 90도 회전">↺ 90°</button>
+            <button id="btn-rotate-cw" class="bar-btn primary" type="button" title="시계 방향 90도 회전 (단축키 R)">↻ 90° 회전</button>
+            <label class="inline-size">
+              <span>가로</span>
+              <input id="sel-w" type="number" min="20" max="500" step="5">
+            </label>
+            <label class="inline-size">
+              <span>세로</span>
+              <input id="sel-d" type="number" min="20" max="500" step="5">
+            </label>
+            <button id="btn-duplicate" class="bar-btn" type="button" title="같은 가구 하나 더 만들기">복제</button>
+            <button id="btn-delete" class="bar-btn danger" type="button" title="선택한 가구 삭제 (Delete)">삭제</button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <label class="snap-toggle" title="5cm 눈금에 딱 맞게 이동">
+            <input id="snap-toggle" type="checkbox" checked>
+            <span>5cm 맞춤</span>
+          </label>
+          <button id="go-3d-btn" class="bar-btn accent" type="button">3D로 확인하기 →</button>
+        </div>
+      </div>
+
+      <!-- 중앙 2D 평면 도면 영역 -->
+      <div class="warning-bar" id="warning-bar" hidden role="alert">
+        <span class="warning-icon" aria-hidden="true">⚠</span>
+        <span id="warning-text"></span>
+      </div>
+      <div class="plan2d-wrap" id="plan2d-wrap">
+        <svg id="plan2d-svg" viewBox="-75 -75 990 690" role="application" aria-label="평면 도면 가구 배치 영역"></svg>
+        <div class="placement-banner" id="placement-banner" hidden>
+          <span id="placement-banner-text">도면의 원하는 자리를 클릭해서 놓아주세요</span>
+          <button id="cancel-place-btn" type="button">취소</button>
+        </div>
+      </div>
+
+      <!-- 도면 하단 안내 바 -->
+      <div class="interior-bottombar">
+        <span class="interaction-hint">
+          도면 클릭 또는 드래그로 배치 <span>·</span> 놓인 가구 드래그 이동 <span>·</span> R키 90° 회전 <span>·</span> Delete키 삭제
+        </span>
+        <span class="save-badge" id="save-badge">자동 저장됨</span>
+      </div>
+    </section>
   </main>
+
   <script type="module" src="./app.js"></script>
   <script>window.addEventListener('error',()=>{if(!document.getElementById('loading').hidden){document.getElementById('loading').hidden=true;document.getElementById('error-panel').hidden=false;}});</script>
 </body>
