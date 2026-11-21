@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#182c36">
+  <meta name="description" content="함께 정리한 집 도면을 회전하고 확대하며 둘러보는 3D 공간 뷰어.">
+  <title>우리 집 · 3D 공간</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="./" aria-label="우리 집 3D 처음 화면"><span class="brand-mark" aria-hidden="true">⌂</span><span>우리 집<span class="brand-sub">3D SPACE</span></span></a>
+    <div class="header-note">기억을 모아 만든 공간</div>
+    <span class="version">기준안 07 · 침대 제외</span>
+  </header>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="공간과 보기 설정">
+      <div class="intro"><span class="eyebrow">나의 공간</span><h1>우리 집을<br>입체로 둘러보기</h1><p>드래그해서 돌리고,<br>휠로 가까이 들여다보세요.</p></div>
+      <section class="panel-section"><h2>공간 선택</h2><div class="rooms" id="room-buttons"><button class="room active" data-room="all" aria-pressed="true"><span>집 전체</span><span class="room-sub">전체 구조</span></button></div></section>
+      <section class="panel-section display-settings"><h2>보기 설정</h2>
+        <div class="range-header"><label for="wall-height">벽 표시 높이</label><output id="wall-value" for="wall-height">1.00 m</output></div>
+        <input id="wall-height" type="range" min="0.35" max="2.35" step="0.05" value="1.00" aria-label="벽 표시 높이">
+        <div class="wall-presets"><button id="low-wall" class="small-button selected" aria-pressed="true">낮은 벽</button><button id="full-wall" class="small-button" aria-pressed="false">전체 높이</button></div>
+        <label class="switch-row"><span>공간 이름</span><input id="show-labels" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+        <label class="switch-row"><span>가구·설비</span><input id="show-fixtures" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+        <label class="switch-row"><span>치수 표시</span><input id="show-dimensions" type="checkbox"><span class="switch" aria-hidden="true"></span></label>
+      </section>
+      <details class="assumptions"><summary>치수와 가정</summary><p>큰방, 거실 가로, 보일러·세탁실은 알려주신 실측값을 따릅니다. 작은방·화장실과 가구 크기는 임시값입니다.</p><dl><div><dt>실내 높이</dt><dd>2.35m · 임시</dd></div><div><dt>외벽 / 내부벽</dt><dd>20 / 10cm · 임시</dd></div><div><dt>매물 전용면적</dt><dd>30.24㎡</dd></div></dl><p>이 모형은 확정된 배치를 보기 위한 초안으로, 매물 면적에 맞춰 구조를 변경하지 않았습니다. 창문 높이, 문 여는 방향, 마감과 설비 위치도 추정입니다.</p></details>
+      <div class="sidebar-footer">손그림에서 시작한 우리 집</div>
+    </aside>
+    <section class="stage" id="stage" aria-label="3D 집 뷰어">
+      <div class="stage-heading"><span class="eyebrow">공간 미리보기</span><h2 id="selected-name">집 전체</h2><p id="selected-detail">가장 비슷하다고 확인한 배치</p></div>
+      <div class="toolbar" aria-label="시점 선택"><button id="view-3d" class="tool selected" aria-pressed="true">3D 보기</button><button id="view-top" class="tool" aria-pressed="false">위에서</button><span class="toolbar-divider"></span><button id="reset-view" class="tool" title="시점과 확대 초기화">처음 시점</button></div>
+      <div id="canvas-host" tabindex="0" role="application" aria-label="3D 공간. 마우스 드래그로 회전, 휠로 확대. 방향키로 회전, 더하기와 빼기 키로 확대와 축소, Home 키로 시점 초기화."></div>
+      <div id="labels" aria-hidden="true"></div>
+      <div class="loading" id="loading"><span class="loading-ring"></span><span>공간을 만들고 있어요</span></div>
+      <div class="error-panel" id="error-panel" hidden><h2>3D 화면을 열지 못했어요</h2><p id="error-message">브라우저의 그래픽 가속을 켠 뒤 다시 열어주세요.</p><button onclick="location.reload()">다시 열기</button></div>
+      <div class="stage-bottom"><span class="interaction-hint">드래그 회전 <span>·</span> 휠 확대 <span>·</span> 오른쪽 드래그 이동</span><button class="rotate-button" id="auto-rotate" aria-pressed="false"><span aria-hidden="true">⟳</span> 자동 회전</button></div>
+      <div class="scale-note">배치 확인용 3D 모형</div>
+      <div class="sr-only" id="live-status" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+  <script>window.addEventListener('error',()=>{if(!document.getElementById('loading').hidden){document.getElementById('loading').hidden=true;document.getElementById('error-panel').hidden=false;}});</script>
+</body>
+</html>
