@@ -125,7 +125,8 @@ function buildWalls(){
   for(const opening of plan.openings)wallBox(...opening,2.05,plan.height);
   const dh=Math.min(2.0,wallHeight-.035);
   if(dh>0){
-    door(320,205,80,135,dh);door(280,310,70,135,dh);door(300,390,70,45,dh);
+    // Mirror the large-room door across its opening: hinge at the lower jamb.
+    door(320,285,80,225,dh);door(280,310,70,135,dh);door(300,390,70,45,dh);
     // Sliding door panels stay in their confirmed lower utility-room opening.
     box(walls,690,193,48,3,dh,materials.glass);box(walls,735,198,45,3,dh,materials.glass);
     for(const x of [690,737,778])box(walls,x,192,2,10,dh,materials.frame);
