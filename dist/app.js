@@ -167,11 +167,16 @@ box(fixtures,302,460,42,25,.68,materials.oak);
 box(fixtures,300,458,46,29,.10,materials.white,.68);
 const basin=cylinder(fixtures,323,472,.14,.012,materials.sink,.787,.64);
 box(fixtures,320,481,2.5,2.5,.11,materials.metal,.78);
-box(fixtures,375,430,36,18,.76,materials.white);
-cylinder(fixtures,393,466,.12,.32,materials.white,0,1.3);
-cylinder(fixtures,393,466,.18,.14,materials.white,.32,1.32);
-const seat=new THREE.Mesh(new THREE.TorusGeometry(.13,.026,12,40),materials.white);seat.rotation.x=-Math.PI/2;seat.scale.y=1.35;seat.position.set(px(393),.475,pz(466));fixtures.add(seat);
-cylinder(fixtures,393,466,.105,.008,materials.sink,.46,1.35);
+const toilet=new THREE.Group();fixtures.add(toilet);
+box(toilet,375,430,36,18,.76,materials.white);
+cylinder(toilet,393,466,.12,.32,materials.white,0,1.3);
+cylinder(toilet,393,466,.18,.14,materials.white,.32,1.32);
+const seat=new THREE.Mesh(new THREE.TorusGeometry(.13,.026,12,40),materials.white);seat.rotation.x=-Math.PI/2;seat.scale.y=1.35;seat.position.set(px(393),.475,pz(466));toilet.add(seat);
+cylinder(toilet,393,466,.105,.008,materials.sink,.46,1.35);
+// Reverse the whole toilet around its footprint centre: tank toward the rear wall.
+toilet.position.set(px(393),0,pz(460));
+for(const part of toilet.children)part.position.sub(toilet.position);
+toilet.rotation.y=Math.PI;
 // Utility appliances, without inventing any extra room or bed.
 box(fixtures,678,15,60,65,.86,materials.white);
 const washerDrum=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.025,40),materials.frame);washerDrum.rotation.x=Math.PI/2;washerDrum.position.set(px(708),.42,pz(81));fixtures.add(washerDrum);
