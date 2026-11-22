@@ -30,6 +30,7 @@
         <div class="range-header"><label for="wall-height">벽 표시 높이</label><output id="wall-value" for="wall-height">1.00 m</output></div>
         <input id="wall-height" type="range" min="0.35" max="2.35" step="0.05" value="1.00" aria-label="벽 표시 높이">
         <div class="wall-presets"><button id="low-wall" class="small-button selected" aria-pressed="true">낮은 벽</button><button id="full-wall" class="small-button" aria-pressed="false">전체 높이</button></div>
+        <div class="wall-presets"><button id="doors-open-all" class="small-button" type="button">문 모두 열기</button><button id="doors-close-all" class="small-button" type="button">문 모두 닫기</button></div>
         <label class="switch-row"><span>공간 이름</span><input id="show-labels" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
         <label class="switch-row"><span>기본 설비</span><input id="show-fixtures" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
         <label class="switch-row"><span>배치한 가구</span><input id="show-custom-furniture" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
@@ -59,18 +60,31 @@
             <label for="furn-name">이름</label>
             <input id="furn-name" type="text" maxlength="16" placeholder="예: 침대">
           </div>
-          <div class="size-pair">
+          <div class="size-triple">
             <div class="field-col">
               <label for="furn-width">가로 (cm)</label>
               <input id="furn-width" type="number" min="20" max="500" step="5" value="110">
             </div>
-            <span class="size-x" aria-hidden="true">×</span>
             <div class="field-col">
               <label for="furn-depth">세로 (cm)</label>
               <input id="furn-depth" type="number" min="20" max="500" step="5" value="200">
             </div>
+            <div class="field-col">
+              <label for="furn-height">높이 (cm)</label>
+              <input id="furn-height" type="number" min="20" max="235" step="5" value="52">
+            </div>
           </div>
           <button id="place-mode-btn" class="primary-button" type="button" aria-pressed="true">도면 클릭해서 놓기 (켜짐)</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>저장된 배치안 (<span id="saved-plans-count">0</span>)</h2>
+          <button id="save-plan-btn" class="text-action-btn" type="button">+ 현재 배치 저장</button>
+        </div>
+        <div class="placed-list" id="saved-plans-list">
+          <p class="empty-hint">배치를 여러 개 저장해 비교해 보세요.</p>
         </div>
       </section>
 
@@ -93,7 +107,7 @@
       <div id="labels" aria-hidden="true"></div>
       <div class="loading" id="loading"><span class="loading-ring"></span><span>공간을 만들고 있어요</span></div>
       <div class="error-panel" id="error-panel" hidden><h2>3D 화면을 열지 못했어요</h2><p id="error-message">브라우저의 그래픽 가속을 켠 뒤 다시 열어주세요.</p><button onclick="location.reload()">다시 열기</button></div>
-      <div class="stage-bottom"><span class="interaction-hint">드래그 회전 <span>·</span> 휠 확대 <span>·</span> 오른쪽 드래그 이동</span><button class="rotate-button" id="auto-rotate" aria-pressed="false"><span aria-hidden="true">⟳</span> 자동 회전</button></div>
+      <div class="stage-bottom"><span class="interaction-hint">드래그 회전 <span>·</span> 휠 확대 <span>·</span> 오른쪽 드래그 이동</span><div class="stage-bottom-actions"><button class="rotate-button" id="walk-toggle" aria-pressed="false"><span aria-hidden="true">▶</span> 산책 재생 (178cm)</button><button class="rotate-button" id="auto-rotate" aria-pressed="false"><span aria-hidden="true">⟳</span> 자동 회전</button></div></div>
       <div class="scale-note">배치 확인용 3D 모형</div>
       <div class="sr-only" id="live-status" aria-live="polite"></div>
     </section>
@@ -115,11 +129,17 @@
               <span>세로</span>
               <input id="sel-d" type="number" min="20" max="500" step="5">
             </label>
+            <label class="inline-size">
+              <span>높이</span>
+              <input id="sel-h" type="number" min="20" max="235" step="5">
+            </label>
             <button id="btn-duplicate" class="bar-btn" type="button" title="같은 가구 하나 더 만들기">복제</button>
             <button id="btn-delete" class="bar-btn danger" type="button" title="선택한 가구 삭제 (Delete)">삭제</button>
           </div>
         </div>
         <div class="topbar-right">
+          <button id="boiler-dir-btn" class="bar-btn" type="button" title="보일러 설치 벽면과 방향 변경">보일러 방향</button>
+          <button id="export-plan-btn" class="bar-btn" type="button" title="현재 평면 도면을 깔끔한 이미지로 저장">도면 저장</button>
           <label class="snap-toggle" title="5cm 눈금에 딱 맞게 이동">
             <input id="snap-toggle" type="checkbox" checked>
             <span>5cm 맞춤</span>
@@ -129,11 +149,11 @@
       </div>
 
       <!-- 중앙 2D 평면 도면 영역 -->
-      <div class="warning-bar" id="warning-bar" hidden role="alert">
-        <span class="warning-icon" aria-hidden="true">⚠</span>
-        <span id="warning-text"></span>
-      </div>
       <div class="plan2d-wrap" id="plan2d-wrap">
+        <div class="warning-bar" id="warning-bar" hidden role="alert">
+          <span class="warning-icon" aria-hidden="true">⚠</span>
+          <span id="warning-text"></span>
+        </div>
         <svg id="plan2d-svg" viewBox="-75 -75 990 690" role="application" aria-label="평면 도면 가구 배치 영역"></svg>
         <div class="placement-banner" id="placement-banner" hidden>
           <span id="placement-banner-text">도면의 원하는 자리를 클릭해서 놓아주세요</span>

@@ -1,19 +1,41 @@
 import { plan } from './plan.js';
 
 const STORAGE_KEY = 'room-tour-interior-furniture-v1';
+const BOILER_STORAGE_KEY = 'room-tour-boiler-dir-v1';
+const SAVED_PLANS_KEY = 'room-tour-saved-plans-v1';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+export const BOILER_PRESETS = [
+  { id: 0, label: '위쪽 벽(오른쪽)', x: 752, z: 3,  w: 38, d: 25, rot: 0 },
+  { id: 1, label: '오른쪽 벽',       x: 772, z: 18, w: 25, d: 38, rot: 90 },
+  { id: 2, label: '왼쪽 벽',         x: 673, z: 18, w: 25, d: 38, rot: 270 },
+  { id: 3, label: '위쪽 벽(왼쪽)',   x: 682, z: 3,  w: 38, d: 25, rot: 0 }
+];
+
 export const FURNITURE_CATALOG = [
-  { type: 'bed',       name: '침대',     w: 110, d: 200, h: 0.52, color: '#e9decb', stroke: '#9f8868', icon: '🛏' },
-  { type: 'sofa',      name: '소파',     w: 180, d: 85,  h: 0.78, color: '#c8d9d2', stroke: '#4c7266', icon: '🛋' },
-  { type: 'desk',      name: '책상',     w: 120, d: 60,  h: 0.74, color: '#dfcaa8', stroke: '#8c6d46', icon: '🖥' },
-  { type: 'chair',     name: '의자',     w: 48,  d: 48,  h: 0.82, color: '#e5d4b7', stroke: '#8b6f47', icon: '🪑' },
-  { type: 'wardrobe',  name: '옷장',     w: 120, d: 60,  h: 1.95, color: '#ebe7de', stroke: '#7f786c', icon: '🚪' },
-  { type: 'table',     name: '식탁',     w: 120, d: 75,  h: 0.74, color: '#e3cfa9', stroke: '#8f7045', icon: '🍽' },
-  { type: 'dresser',   name: '서랍장',   w: 80,  d: 45,  h: 0.85, color: '#e6d8c3', stroke: '#8c7456', icon: '🗄' },
-  { type: 'bookshelf', name: '책장',     w: 80,  d: 30,  h: 1.80, color: '#d8c3a5', stroke: '#7b6243', icon: '📚' },
-  { type: 'tvstand',   name: 'TV장',     w: 140, d: 40,  h: 0.48, color: '#d4dce0', stroke: '#546973', icon: '📺' },
-  { type: 'custom',    name: '직접입력', w: 80,  d: 60,  h: 0.75, color: '#d8e3e6', stroke: '#526e78', icon: '📦' }
+  { type: 'bed',       name: '침대',       w: 110, d: 200, h: 0.52, color: '#e9decb', stroke: '#9f8868', icon: '🛏' },
+  { type: 'sofa',      name: '소파',       w: 180, d: 85,  h: 0.78, color: '#c8d9d2', stroke: '#4c7266', icon: '🛋' },
+  { type: 'desk',      name: '일반 책상',  w: 120, d: 60,  h: 0.74, color: '#ffffff', stroke: '#8c999e', icon: '⬜' },
+  { type: 'desk_dual', name: '컴퓨터 책상', w: 140, d: 70, h: 0.74, color: '#ffffff', stroke: '#5d737d', icon: '🖥' },
+  { type: 'chair',         name: '의자',       w: 48,  d: 48,  h: 0.82, color: '#f5f6f7', stroke: '#829096', icon: '🪑' },
+  { type: 'office_chair1', name: '컴퓨터의자1', w: 62,  d: 62,  h: 1.05, color: '#f4f7f8', stroke: '#60767f', icon: '💺' },
+  { type: 'office_chair2', name: '컴퓨터의자2', w: 66,  d: 66,  h: 1.22, color: '#eef2f5', stroke: '#455c66', icon: '🎮' },
+  { type: 'stool1',        name: '원형 스툴',  w: 38,  d: 38,  h: 0.45, color: '#ffffff', stroke: '#8b999e', icon: '⚪' },
+  { type: 'stool2',        name: '사각 스툴',  w: 42,  d: 42,  h: 0.45, color: '#ffffff', stroke: '#7a8a90', icon: '◻' },
+  { type: 'hanger1',   name: '행거 1',     w: 90,  d: 45,  h: 1.68, color: '#ffffff', stroke: '#7b8c91', icon: '🧥' },
+  { type: 'hanger2',   name: '행거 2',     w: 120, d: 45,  h: 1.72, color: '#ffffff', stroke: '#6c8087', icon: '👔' },
+  { type: 'vanity1',   name: '화장대 1',   w: 80,  d: 45,  h: 0.76, color: '#ffffff', stroke: '#8f9aa0', icon: '🪞' },
+  { type: 'vanity2',   name: '화장대 2',   w: 100, d: 45,  h: 0.76, color: '#ffffff', stroke: '#788991', icon: '💄' },
+  { type: 'cabinet1',  name: '수납장 1',   w: 120, d: 40,  h: 0.82, color: '#ffffff', stroke: '#7b8d92', icon: '🗄' },
+  { type: 'cabinet2',  name: '수납장 2',   w: 80,  d: 40,  h: 1.80, color: '#ffffff', stroke: '#6c8087', icon: '🗃' },
+  { type: 'slim_cab',  name: '틈새수납장', w: 40,  d: 33,  h: 1.80, color: '#ffffff', stroke: '#7b8d92', icon: '▯' },
+  { type: 'wash_tower',name: '세탁기타워', w: 70,  d: 75,  h: 1.89, color: '#f7f9fa', stroke: '#5d737a', icon: '🫧' },
+  { type: 'tv_set',    name: 'TV다이+TV',  w: 150, d: 40,  h: 0.48, color: '#ffffff', stroke: '#546973', icon: '📺' },
+  { type: 'wardrobe',  name: '옷장',       w: 120, d: 60,  h: 1.95, color: '#f4f2ec', stroke: '#7f786c', icon: '🚪' },
+  { type: 'table',     name: '식탁',       w: 120, d: 75,  h: 0.74, color: '#f7f5f0', stroke: '#8f8472', icon: '🍽' },
+  { type: 'dresser',   name: '서랍장',     w: 80,  d: 45,  h: 0.85, color: '#f7f5f0', stroke: '#8c8376', icon: '📦' },
+  { type: 'bookshelf', name: '책장',       w: 80,  d: 30,  h: 1.80, color: '#f7f5f0', stroke: '#7b756b', icon: '📚' },
+  { type: 'custom',    name: '직접입력',   w: 80,  d: 60,  h: 0.75, color: '#ffffff', stroke: '#526e78', icon: '➕' }
 ];
 
 // 붙박이 주방 (기본 고정)
@@ -22,12 +44,11 @@ const BUILTIN_KITCHEN = [
   { label: '조리대', x: 620, z: 320, w: 120, d: 60, kind: 'stove' }
 ];
 
-// 기타 고정 설비 (충돌 체크 대상 · 냉장고/세탁기 제외)
+// 기타 고정 설비 (보일러는 동적으로 추가, 냉장고/세탁기 제외)
 const FIXED_FIXTURES = [
   { label: '신발장', x: 440, z: 400, w: 30, d: 55 },
   { label: '세면대', x: 300, z: 458, w: 46, d: 29 },
-  { label: '변기',   x: 375, z: 430, w: 36, d: 58 },
-  { label: '보일러', x: 752, z: 3,   w: 38, d: 25 }
+  { label: '변기',   x: 375, z: 430, w: 36, d: 58 }
 ];
 
 // 여닫이문 열림 방향 및 반경 (app.js의 실제 문 방향과 100% 일치)
@@ -80,7 +101,6 @@ function pointInPolygon(px, pz, poly) {
 }
 
 function boxIntersectsDoorSwing(box, door) {
-  // 사분원 경계 사각형
   let qBox;
   if (door.quad === 'tl') qBox = { x1: door.cx - door.r, z1: door.cz - door.r, x2: door.cx, z2: door.cz };
   else if (door.quad === 'bl') qBox = { x1: door.cx - door.r, z1: door.cz, x2: door.cx, z2: door.cz + door.r };
@@ -98,7 +118,7 @@ function boxIntersectsDoorSwing(box, door) {
   return dist < door.r - 1.5;
 }
 
-function validateAll(items) {
+function validateAll(items, boilerPreset) {
   const map = new Map();
   const collidedDoors = new Set();
   const wallBoxes = [
@@ -108,14 +128,14 @@ function validateAll(items) {
   ];
   const fixedBoxes = [
     ...BUILTIN_KITCHEN.map(f => ({ name: f.label, box: rectToBox(f.x, f.z, f.w, f.d) })),
-    ...FIXED_FIXTURES.map(f => ({ name: f.label, box: rectToBox(f.x, f.z, f.w, f.d) }))
+    ...FIXED_FIXTURES.map(f => ({ name: f.label, box: rectToBox(f.x, f.z, f.w, f.d) })),
+    { name: '보일러', box: rectToBox(boilerPreset.x, boilerPreset.z, boilerPreset.w, boilerPreset.d) }
   ];
 
   for (const item of items) {
     const warns = [];
     const box = getItemBox(item);
 
-    // 1. 집 바깥 벗어남 검사 (안쪽 2cm 여유)
     const testPts = [
       [item.x, item.z],
       [box.x1 + 2, box.z1 + 2],
@@ -127,12 +147,10 @@ function validateAll(items) {
       warns.push('집 도면 바깥으로 벗어남');
     }
 
-    // 2. 벽·창문 침범 검사
     if (wallBoxes.some(wb => boxesOverlap(box, wb, 1.5))) {
       warns.push('벽과 겹침');
     }
 
-    // 3. 문 열림 범위 침범 검사
     for (const door of DOOR_SWINGS) {
       if (boxIntersectsDoorSwing(box, door)) {
         warns.push(`${door.name} 열리는 범위 침범`);
@@ -145,14 +163,12 @@ function validateAll(items) {
       }
     }
 
-    // 4. 붙박이 주방 및 기본 설비 겹침 검사
     for (const fx of fixedBoxes) {
       if (boxesOverlap(box, fx.box, 1.5)) {
         warns.push(`${fx.name}와 겹침`);
       }
     }
 
-    // 5. 다른 배치 가구와 겹침 검사
     for (const other of items) {
       if (other.id === item.id) continue;
       if (boxesOverlap(box, getItemBox(other), 1.5)) {
@@ -165,7 +181,7 @@ function validateAll(items) {
   return { map, collidedDoors };
 }
 
-export function initInterior({ onChange, onGo3D }) {
+export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   const $ = id => document.getElementById(id);
   const svg = $('plan2d-svg');
   const wrap = $('plan2d-wrap');
@@ -173,6 +189,7 @@ export function initInterior({ onChange, onGo3D }) {
   const nameInput = $('furn-name');
   const wInput = $('furn-width');
   const dInput = $('furn-depth');
+  const hInput = $('furn-height');
   const placeBtn = $('place-mode-btn');
   const placedListEl = $('placed-list');
   const placedCountEl = $('placed-count');
@@ -181,21 +198,29 @@ export function initInterior({ onChange, onGo3D }) {
   const selActions = $('selection-actions');
   const selW = $('sel-w');
   const selD = $('sel-d');
+  const selH = $('sel-h');
   const snapToggle = $('snap-toggle');
   const banner = $('placement-banner');
   const bannerText = $('placement-banner-text');
   const warningBar = $('warning-bar');
   const warningText = $('warning-text');
   const saveBadge = $('save-badge');
+  const boilerDirBtn = $('boiler-dir-btn');
+  const exportPlanBtn = $('export-plan-btn');
+  const savePlanBtn = $('save-plan-btn');
+  const savedPlansListEl = $('saved-plans-list');
+  const savedPlansCountEl = $('saved-plans-count');
 
   let items = loadItems();
+  let boilerIdx = loadBoilerIdx();
+  let savedPlans = loadSavedPlans();
+  let activePlanId = null;
   let selectedId = null;
   let activeType = 'bed';
   let placeMode = true;
   let dragState = null;
   let validation = { map: new Map(), collidedDoors: new Set() };
 
-  // SVG 레이어 구조
   const defs = svgEl('defs');
   const gridPattern = svgEl('pattern', { id: 'grid50', width: 50, height: 50, patternUnits: 'userSpaceOnUse' });
   gridPattern.append(svgEl('path', { d: 'M 50 0 L 0 0 0 50', fill: 'none', stroke: '#cbd6d8', 'stroke-width': 0.8 }));
@@ -205,14 +230,14 @@ export function initInterior({ onChange, onGo3D }) {
   svg.append(defs);
 
   const staticLayer = svgEl('g', { id: 'layer-static' });
+  const boilerLayer = svgEl('g', { id: 'layer-boiler', 'pointer-events': 'none' });
   const doorSwingLayer = svgEl('g', { id: 'layer-doors', 'pointer-events': 'none' });
   const furnitureLayer = svgEl('g', { id: 'layer-furniture' });
   const previewLayer = svgEl('g', { id: 'layer-preview', 'pointer-events': 'none' });
-  svg.append(staticLayer, doorSwingLayer, furnitureLayer, previewLayer);
+  svg.append(staticLayer, boilerLayer, doorSwingLayer, furnitureLayer, previewLayer);
 
   buildStaticPlan(staticLayer);
 
-  // 가구 카탈로그 버튼 생성
   for (const preset of FURNITURE_CATALOG) {
     const card = document.createElement('button');
     card.type = 'button';
@@ -245,17 +270,163 @@ export function initInterior({ onChange, onGo3D }) {
     }
   }
 
+  function loadBoilerIdx() {
+    try {
+      const raw = Number(localStorage.getItem(BOILER_STORAGE_KEY));
+      if (Number.isInteger(raw) && raw >= 0 && raw < BOILER_PRESETS.length) return raw;
+    } catch { /* ignore */ }
+    return 0;
+  }
+
+  function loadSavedPlans() {
+    try {
+      const raw = localStorage.getItem(SAVED_PLANS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function persistSavedPlans() {
+    try {
+      localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(savedPlans));
+    } catch { /* ignore */ }
+  }
+
+  function renderSavedPlans() {
+    if (!savedPlansListEl || !savedPlansCountEl) return;
+    savedPlansCountEl.textContent = String(savedPlans.length);
+    if (!savedPlans.length) {
+      savedPlansListEl.innerHTML = '<p class="empty-hint">배치를 여러 개 저장해 비교해 보세요.</p>';
+      return;
+    }
+    savedPlansListEl.innerHTML = '';
+    for (const sp of savedPlans) {
+      const row = document.createElement('div');
+      row.className = `placed-row${sp.id === activePlanId ? ' active' : ''}`;
+      row.innerHTML = `
+        <button type="button" class="placed-select" title="클릭해서 이 배치안 불러오기">
+          <span class="placed-name">${sp.name}</span>
+          <span class="placed-dim">${sp.items.length}개 · ${sp.savedAt}</span>
+        </button>
+        <button type="button" class="placed-del" title="배치안 삭제" aria-label="${sp.name} 삭제">✕</button>
+      `;
+      row.querySelector('.placed-select').addEventListener('click', () => {
+        items = JSON.parse(JSON.stringify(sp.items || []));
+        boilerIdx = Number.isInteger(sp.boilerIdx) ? sp.boilerIdx : 0;
+        activePlanId = sp.id;
+        selectedId = null;
+        setPlaceMode(false);
+        saveItems();
+        refreshValidationAndRender();
+        renderSavedPlans();
+        onChange?.(items);
+        onBoilerChange?.(getBoilerPreset());
+        saveBadge.textContent = `'${sp.name}' 불러옴`;
+      });
+      row.querySelector('.placed-del').addEventListener('click', () => {
+        if (!confirm(`'${sp.name}' 배치안을 삭제할까요?`)) return;
+        savedPlans = savedPlans.filter(p => p.id !== sp.id);
+        if (activePlanId === sp.id) activePlanId = null;
+        persistSavedPlans();
+        renderSavedPlans();
+      });
+      savedPlansListEl.append(row);
+    }
+  }
+
+  function exportCleanPlanPNG() {
+    // 임시 선택/미리보기 제거한 깔끔한 사본 SVG 생성
+    const prevSel = selectedId;
+    const prevPreview = previewLayer.innerHTML;
+    selectedId = null;
+    previewLayer.innerHTML = '';
+    renderFurniture();
+
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', SVG_NS);
+    clone.setAttribute('width', '1980');
+    clone.setAttribute('height', '1380');
+    clone.setAttribute('style', "font-family:'Malgun Gothic','Segoe UI',sans-serif;background:#ffffff;");
+    // 맨 뒤에 깨끗한 흰 배경 사각형 삽입
+    const bg = svgEl('rect', { x: -75, y: -75, width: 990, height: 690, fill: '#ffffff' });
+    clone.insertBefore(bg, clone.firstChild);
+
+    const svgStr = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1980;
+      canvas.height = 1380;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+
+      const now = new Date();
+      const pad2 = n => String(n).padStart(2, '0');
+      const stamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}_${pad2(now.getHours())}${pad2(now.getMinutes())}`;
+      const a = document.createElement('a');
+      a.download = `우리집_인테리어_도면_${stamp}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      saveBadge.textContent = '도면 이미지 저장됨';
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      alert('도면 이미지 저장 중 오류가 발생했습니다.');
+    };
+    img.src = url;
+
+    // 원래 선택 상태 복구
+    selectedId = prevSel;
+    previewLayer.innerHTML = prevPreview;
+    renderFurniture();
+  }
+
+  function getBoilerPreset() {
+    return BOILER_PRESETS[boilerIdx] || BOILER_PRESETS[0];
+  }
+
   function saveItems() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(BOILER_STORAGE_KEY, String(boilerIdx));
       saveBadge.textContent = '자동 저장됨';
     } catch {
       saveBadge.textContent = '저장 공간 부족';
     }
   }
 
+  function renderBoiler2D() {
+    boilerLayer.innerHTML = '';
+    const b = getBoilerPreset();
+    const g = svgEl('g');
+    g.append(svgEl('rect', {
+      x: b.x, y: b.z, width: b.w, height: b.d, rx: 4,
+      fill: '#e3eaec', stroke: '#6c878e', 'stroke-width': 1.6
+    }));
+    const t = svgEl('text', {
+      x: b.x + b.w / 2, y: b.z + b.d / 2 + 4,
+      'text-anchor': 'middle', 'font-size': 10.5, fill: '#425b63', 'font-weight': 700
+    });
+    t.textContent = '보일러';
+    g.append(t);
+    boilerLayer.append(g);
+    if (boilerDirBtn) {
+      boilerDirBtn.textContent = `보일러: ${b.label}`;
+    }
+  }
+
   function refreshValidationAndRender() {
-    validation = validateAll(items);
+    const b = getBoilerPreset();
+    validation = validateAll(items, b);
+    renderBoiler2D();
     renderDoorSwings();
     renderFurniture();
     renderPlacedList();
@@ -279,6 +450,7 @@ export function initInterior({ onChange, onGo3D }) {
     nameInput.value = type === 'custom' ? '가구' : preset.name;
     wInput.value = preset.w;
     dInput.value = preset.d;
+    if (hInput) hInput.value = Math.round(preset.h * 100);
     catalogEl.querySelectorAll('.catalog-card').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.type === type);
     });
@@ -289,13 +461,14 @@ export function initInterior({ onChange, onGo3D }) {
     const preset = getPreset(activeType);
     const w = clamp(Math.round(Number(wInput.value) || preset.w), 20, 500);
     const d = clamp(Math.round(Number(dInput.value) || preset.d), 20, 500);
+    const hCm = clamp(Math.round(Number(hInput?.value) || Math.round(preset.h * 100)), 20, 235);
     const name = (nameInput.value || '').trim() || preset.name;
     return {
       type: preset.type,
       name,
       w,
       d,
-      h: preset.h,
+      h: hCm / 100,
       color: preset.color,
       stroke: preset.stroke
     };
@@ -310,7 +483,7 @@ export function initInterior({ onChange, onGo3D }) {
     banner.hidden = !on;
     if (on) {
       const spec = getCurrentSpec();
-      bannerText.textContent = `[${spec.name} ${spec.w}×${spec.d}cm] 도면의 원하는 자리를 클릭해서 놓아주세요`;
+      bannerText.textContent = `[${spec.name} ${spec.w}×${spec.d}×${Math.round(spec.h * 100)}cm] 도면의 원하는 자리를 클릭해서 놓아주세요`;
     } else {
       previewLayer.innerHTML = '';
     }
@@ -405,7 +578,6 @@ export function initInterior({ onChange, onGo3D }) {
     layer.append(svgEl('rect', { x: -20, y: -20, width: 840, height: 540, fill: 'url(#grid10)', 'clip-path': 'url(#plan-clip)', opacity: 0.45 }));
     layer.append(svgEl('rect', { x: -20, y: -20, width: 840, height: 540, fill: 'url(#grid50)', 'clip-path': 'url(#plan-clip)', opacity: 0.75 }));
 
-    // 붙박이 주방 (싱크대 + 조리대 기본 고정 표시)
     for (const k of BUILTIN_KITCHEN) {
       const g = svgEl('g');
       g.append(svgEl('rect', {
@@ -413,10 +585,8 @@ export function initInterior({ onChange, onGo3D }) {
         fill: '#d9e3e1', stroke: '#3f5f5a', 'stroke-width': 2
       }));
       if (k.kind === 'sink') {
-        // 싱크볼 표현
         g.append(svgEl('rect', { x: 750, y: 237, width: 40, height: 49, rx: 5, fill: '#b7cac9', stroke: '#567473', 'stroke-width': 1.4 }));
       } else if (k.kind === 'stove') {
-        // 인덕션/가스레인지 화구 표현
         g.append(svgEl('rect', { x: 635, y: 332, width: 46, height: 37, rx: 4, fill: '#5d7375', opacity: 0.3 }));
         g.append(svgEl('circle', { cx: 647, cy: 342, r: 8, fill: 'none', stroke: '#455c5f', 'stroke-width': 1.5 }));
         g.append(svgEl('circle', { cx: 668, cy: 356, r: 9, fill: 'none', stroke: '#455c5f', 'stroke-width': 1.5 }));
@@ -437,7 +607,6 @@ export function initInterior({ onChange, onGo3D }) {
       layer.append(g);
     }
 
-    // 기타 기본 설비
     for (const fx of FIXED_FIXTURES) {
       const g = svgEl('g', { opacity: 0.9 });
       g.append(svgEl('rect', {
@@ -453,7 +622,6 @@ export function initInterior({ onChange, onGo3D }) {
       layer.append(g);
     }
 
-    // 방 이름 워터마크
     for (const room of plan.rooms) {
       const t = svgEl('text', {
         x: room.label[0], y: room.label[1],
@@ -469,20 +637,15 @@ export function initInterior({ onChange, onGo3D }) {
       layer.append(t, sub);
     }
 
-    // 외벽 & 내벽
     for (const [x, z, w, d] of plan.outerWalls) {
       layer.append(svgEl('rect', { x, y: z, width: w, height: d, fill: '#2c4249' }));
     }
     for (const [x, z, w, d] of plan.innerWalls) {
       layer.append(svgEl('rect', { x, y: z, width: w, height: d, fill: '#476168' }));
     }
-
-    // 창문
     for (const [x, z, w, d] of plan.windows) {
       layer.append(svgEl('rect', { x, y: z, width: w, height: d, fill: '#9fd0df', stroke: '#4a7a88', 'stroke-width': 1.5 }));
     }
-
-    // 문 개구부
     for (const [x, z, w, d] of plan.openings) {
       layer.append(svgEl('rect', { x, y: z, width: w, height: d, fill: '#ffffff', opacity: 0.85, stroke: '#9ab0b3', 'stroke-width': 1 }));
     }
@@ -496,7 +659,6 @@ export function initInterior({ onChange, onGo3D }) {
     drawDim(layer, 290, 548, 430, 548, '140 cm (임시)');
   }
 
-  // 문 열림 반경(부채꼴) 시각화 (충돌 시 빨간색 경고 강조)
   function renderDoorSwings() {
     doorSwingLayer.innerHTML = '';
     for (const door of DOOR_SWINGS) {
@@ -508,7 +670,6 @@ export function initInterior({ onChange, onGo3D }) {
       const x2 = door.cx + door.r * Math.cos(a2);
       const y2 = door.cz + door.r * Math.sin(a2);
 
-      // 부채꼴 영역
       const dPath = `M ${door.cx} ${door.cz} L ${x1} ${y1} A ${door.r} ${door.r} 0 0 1 ${x2} ${y2} Z`;
       doorSwingLayer.append(svgEl('path', {
         d: dPath,
@@ -519,7 +680,6 @@ export function initInterior({ onChange, onGo3D }) {
         'stroke-dasharray': '5 4'
       }));
 
-      // 문짝 선 (열린 방향 표시)
       const midA = ((door.startDeg + door.endDeg) / 2 * Math.PI) / 180;
       doorSwingLayer.append(svgEl('line', {
         x1: door.cx, y1: door.cz,
@@ -569,23 +729,55 @@ export function initInterior({ onChange, onGo3D }) {
 
       g.append(svgEl('rect', {
         x: -item.w / 2, y: -item.d / 2, width: item.w, height: item.d, rx: 5,
-        fill: hasWarn ? '#ffe5e5' : (item.color || '#e2e8e6'),
+        fill: hasWarn ? '#ffe5e5' : (item.color || '#ffffff'),
         stroke: hasWarn ? '#d13434' : (isSel ? '#1d6f5f' : (item.stroke || '#607578')),
         'stroke-width': (isSel || hasWarn) ? 3.2 : 1.8
       }));
 
-      // 가구 방향 디테일
+      // 가구 종류별 2D 심볼 디테일
       if (item.type === 'bed') {
         g.append(svgEl('rect', { x: -item.w / 2 + 4, y: -item.d / 2 + 4, width: item.w - 8, height: Math.min(26, item.d * 0.18), rx: 4, fill: '#fffdf9', stroke: '#b5a287', 'stroke-width': 1.2 }));
         g.append(svgEl('line', { x1: -item.w / 2, y1: -item.d / 2 + Math.min(48, item.d * 0.3), x2: item.w / 2, y2: -item.d / 2 + Math.min(48, item.d * 0.3), stroke: '#b5a287', 'stroke-width': 1.2, 'stroke-dasharray': '5 3' }));
       } else if (item.type === 'sofa') {
         g.append(svgEl('rect', { x: -item.w / 2 + 3, y: -item.d / 2 + 3, width: item.w - 6, height: Math.min(18, item.d * 0.25), rx: 3, fill: '#9eb8ae', opacity: 0.7 }));
-      } else if (item.type === 'chair') {
-        g.append(svgEl('rect', { x: -item.w / 2 + 4, y: -item.d / 2 + 3, width: item.w - 8, height: Math.max(7, item.d * 0.18), rx: 3, fill: '#8b6f47', opacity: 0.65 }));
-      } else if (item.type === 'wardrobe' || item.type === 'dresser' || item.type === 'bookshelf') {
-        g.append(svgEl('line', { x1: -item.w / 2 + 8, y1: item.d / 2 - 5, x2: item.w / 2 - 8, y2: item.d / 2 - 5, stroke: item.stroke || '#5a6d72', 'stroke-width': 2.2 }));
-      } else if (item.type === 'tvstand') {
-        g.append(svgEl('line', { x1: -item.w * 0.36, y1: 0, x2: item.w * 0.36, y2: 0, stroke: '#2c3f46', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+      } else if (item.type === 'chair' || item.type === 'office_chair1' || item.type === 'office_chair2') {
+        g.append(svgEl('rect', { x: -item.w / 2 + 4, y: -item.d / 2 + 3, width: item.w - 8, height: Math.max(8, item.d * 0.2), rx: 3, fill: '#6c818a', opacity: 0.6 }));
+        if (item.type !== 'chair') {
+          g.append(svgEl('rect', { x: -item.w / 2 + 2, y: -item.d * 0.2, width: 6, height: item.d * 0.52, rx: 2, fill: '#7f939b', opacity: 0.55 }));
+          g.append(svgEl('rect', { x: item.w / 2 - 8, y: -item.d * 0.2, width: 6, height: item.d * 0.52, rx: 2, fill: '#7f939b', opacity: 0.55 }));
+        }
+      } else if (item.type === 'stool1') {
+        g.append(svgEl('circle', { cx: 0, cy: 0, r: Math.min(item.w, item.d) * 0.36, fill: 'none', stroke: '#8b9ca3', 'stroke-width': 1.5 }));
+      } else if (item.type === 'stool2') {
+        g.append(svgEl('rect', { x: -item.w * 0.34, y: -item.d * 0.34, width: item.w * 0.68, height: item.d * 0.68, rx: 4, fill: 'none', stroke: '#8b9ca3', 'stroke-width': 1.4 }));
+      } else if (item.type === 'desk_dual') {
+        // 듀얼 모니터 2대 + 키보드 표시
+        const mw = Math.min(34, item.w * 0.28);
+        g.append(svgEl('line', { x1: -mw - 4, y1: -item.d / 2 + 12, x2: -4, y2: -item.d / 2 + 14, stroke: '#2c3e45', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
+        g.append(svgEl('line', { x1: 4, y1: -item.d / 2 + 14, x2: mw + 4, y2: -item.d / 2 + 12, stroke: '#2c3e45', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
+        g.append(svgEl('rect', { x: -16, y: item.d / 2 - 16, width: 32, height: 8, rx: 2, fill: '#d6dfe2', stroke: '#8da0a6', 'stroke-width': 1 }));
+      } else if (item.type === 'hanger1') {
+        // 행거 1: 가운데 옷걸이 봉
+        g.append(svgEl('line', { x1: -item.w / 2 + 6, y1: 0, x2: item.w / 2 - 6, y2: 0, stroke: '#6c8087', 'stroke-width': 2.4, 'stroke-dasharray': '6 3' }));
+      } else if (item.type === 'hanger2') {
+        // 행거 2: 왼쪽 옷걸이 봉 + 오른쪽 선반 칸
+        const splitX = item.w * 0.16;
+        g.append(svgEl('line', { x1: -item.w / 2 + 6, y1: 0, x2: splitX - 4, y2: 0, stroke: '#6c8087', 'stroke-width': 2.4, 'stroke-dasharray': '6 3' }));
+        g.append(svgEl('rect', { x: splitX, y: -item.d / 2 + 3, width: item.w / 2 - splitX - 3, height: item.d - 6, rx: 2, fill: '#eef3f4', stroke: '#8ea1a8', 'stroke-width': 1.2 }));
+      } else if (item.type === 'vanity1' || item.type === 'vanity2') {
+        // 거울 라인 표시
+        g.append(svgEl('line', { x1: -item.w * 0.3, y1: -item.d / 2 + 6, x2: item.w * 0.3, y2: -item.d / 2 + 6, stroke: '#5fa4ba', 'stroke-width': 3.2, 'stroke-linecap': 'round' }));
+        if (item.type === 'vanity2') {
+          g.append(svgEl('rect', { x: item.w * 0.22, y: -item.d / 2 + 4, width: item.w * 0.24, height: item.d - 8, rx: 2, fill: '#eef3f4', stroke: '#9ab0b5', 'stroke-width': 1 }));
+        }
+      } else if (item.type === 'wash_tower') {
+        // 세탁기 타워: 앞면 표시 + 원형 드럼 표시
+        g.append(svgEl('circle', { cx: 0, cy: 0, r: Math.min(item.w, item.d) * 0.3, fill: 'none', stroke: '#6e868d', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }));
+        g.append(svgEl('line', { x1: -item.w / 2 + 8, y1: item.d / 2 - 5, x2: item.w / 2 - 8, y2: item.d / 2 - 5, stroke: '#3c565e', 'stroke-width': 2.8 }));
+      } else if (item.type === 'slim_cab' || item.type === 'cabinet1' || item.type === 'cabinet2' || item.type === 'wardrobe' || item.type === 'dresser' || item.type === 'bookshelf') {
+        g.append(svgEl('line', { x1: -item.w / 2 + 6, y1: item.d / 2 - 4, x2: item.w / 2 - 6, y2: item.d / 2 - 4, stroke: item.stroke || '#5a6d72', 'stroke-width': 2.2 }));
+      } else if (item.type === 'tvstand' || item.type === 'tv_set') {
+        g.append(svgEl('line', { x1: -item.w * 0.38, y1: -3, x2: item.w * 0.38, y2: -3, stroke: '#223137', 'stroke-width': 4.5, 'stroke-linecap': 'round' }));
       } else {
         g.append(svgEl('circle', { cx: 0, cy: item.d / 2 - 7, r: 3, fill: item.stroke || '#5a6d72', opacity: 0.65 }));
       }
@@ -601,7 +793,7 @@ export function initInterior({ onChange, onGo3D }) {
       const labelGroup = svgEl('g', { transform: `rotate(${textRot})`, 'pointer-events': 'none' });
       const title = svgEl('text', {
         x: 0, y: -2, 'text-anchor': 'middle',
-        'font-size': Math.min(15, Math.max(10.5, Math.min(item.w, item.d) * 0.22)),
+        'font-size': Math.min(14, Math.max(10, Math.min(item.w, item.d) * 0.22)),
         'font-weight': 700, fill: hasWarn ? '#9e1f1f' : '#22353d'
       });
       title.textContent = (hasWarn ? '⚠ ' : '') + item.name;
@@ -647,7 +839,7 @@ export function initInterior({ onChange, onGo3D }) {
       row.innerHTML = `
         <button type="button" class="placed-select" title="${warns.join(', ')}">
           <span class="placed-name">${warns.length ? '<span class="placed-warn">⚠</span>' : ''}${item.name}</span>
-          <span class="placed-dim">${item.w}×${item.d}cm · ${item.rotation}°</span>
+          <span class="placed-dim">${item.w}×${item.d}×${Math.round((item.h || getPreset(item.type).h) * 100)}cm</span>
         </button>
         <button type="button" class="placed-del" title="삭제" aria-label="${item.name} 삭제">✕</button>
       `;
@@ -695,6 +887,7 @@ export function initInterior({ onChange, onGo3D }) {
     selTitle.textContent = `선택됨: ${item.name} (${item.rotation}°)`;
     selW.value = item.w;
     selD.value = item.d;
+    if (selH) selH.value = Math.round((item.h || getPreset(item.type).h) * 100);
     selActions.hidden = false;
   }
 
@@ -782,6 +975,37 @@ export function initInterior({ onChange, onGo3D }) {
   $('btn-delete').addEventListener('click', deleteSelected);
   $('go-3d-btn').addEventListener('click', () => onGo3D?.());
 
+  boilerDirBtn?.addEventListener('click', () => {
+    boilerIdx = (boilerIdx + 1) % BOILER_PRESETS.length;
+    saveItems();
+    refreshValidationAndRender();
+    onBoilerChange?.(getBoilerPreset());
+  });
+
+  exportPlanBtn?.addEventListener('click', exportCleanPlanPNG);
+
+  savePlanBtn?.addEventListener('click', () => {
+    const defaultName = `배치안 ${savedPlans.length + 1}`;
+    const name = prompt('저장할 배치안 이름을 입력해 주세요:', defaultName);
+    if (name === null) return;
+    const trimmed = name.trim() || defaultName;
+    const now = new Date();
+    const pad2 = n => String(n).padStart(2, '0');
+    const savedAt = `${pad2(now.getMonth() + 1)}/${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+    const entry = {
+      id: `plan-${Date.now()}`,
+      name: trimmed,
+      savedAt,
+      boilerIdx,
+      items: JSON.parse(JSON.stringify(items))
+    };
+    savedPlans.unshift(entry);
+    activePlanId = entry.id;
+    persistSavedPlans();
+    renderSavedPlans();
+    saveBadge.textContent = `'${trimmed}' 저장됨`;
+  });
+
   selW.addEventListener('change', () => {
     const item = getSelected();
     if (!item) return;
@@ -794,8 +1018,16 @@ export function initInterior({ onChange, onGo3D }) {
     item.d = clamp(Math.round(Number(selD.value) || item.d), 20, 500);
     notify();
   });
+  selH?.addEventListener('change', () => {
+    const item = getSelected();
+    if (!item) return;
+    const defCm = Math.round(getPreset(item.type).h * 100);
+    const hCm = clamp(Math.round(Number(selH.value) || defCm), 20, 235);
+    item.h = hCm / 100;
+    notify();
+  });
 
-  for (const inp of [nameInput, wInput, dInput]) {
+  for (const inp of [nameInput, wInput, dInput, hInput].filter(Boolean)) {
     inp.addEventListener('input', () => {
       if (placeMode) setPlaceMode(true);
     });
@@ -831,9 +1063,12 @@ export function initInterior({ onChange, onGo3D }) {
 
   selectCatalogType('bed', true);
   refreshValidationAndRender();
+  renderSavedPlans();
   onChange?.(items);
+  onBoilerChange?.(getBoilerPreset());
 
   return {
-    getItems: () => items
+    getItems: () => items,
+    getBoilerPreset
   };
 }

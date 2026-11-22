@@ -19,6 +19,7 @@
 .field-row label,.field-col label{font-size:12px;color:#5e7278;font-weight:600}
 .size-form input{width:100%;padding:8px 10px;border:1px solid #d2dde0;border-radius:8px;background:#fff;color:#20323b;font-size:13px}
 .size-pair{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+.size-triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}
 .field-col{display:grid;gap:4px}
 .size-x{padding-bottom:9px;color:#7e9299;font-weight:700}
 .primary-button{width:100%;padding:10px 12px;border:1px solid #2b5f51;border-radius:9px;background:#eef5f2;color:#1f4f42;font-size:13px;font-weight:650}
@@ -65,7 +66,17 @@
   .plan2d-wrap{padding:10px}
 }
 
-.warning-bar{display:flex;align-items:center;gap:8px;padding:9px 20px;background:#fff1f1;border-bottom:1px solid #f0c2c2;color:#9e2a2a;font-size:13px;font-weight:600;z-index:3}
-.warning-icon{font-size:15px;line-height:1}
+.warning-bar{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 16px;background:#fff1f1f2;border:1px solid #ebb4b4;border-radius:999px;color:#9e2a2a;font-size:13px;font-weight:600;box-shadow:0 6px 20px #9e2a2a22;z-index:6;pointer-events:none;max-width:calc(100% - 40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.warning-icon{font-size:15px;line-height:1;flex-shrink:0}
 .placed-row.has-warn{border-color:#e89b9b;background:#fff5f5}
 .placed-warn{color:#c63636;font-size:12px;margin-right:3px}
+
+.stage-bottom-actions{display:flex;align-items:center;gap:8px;pointer-events:auto}
+
+.walker-bubble{position:absolute;transform:translate(-50%,-100%);background:#fffffffa;color:#20353d;border:1px solid #cdd9dc;border-radius:14px;padding:7px 12px;font-size:13px;font-weight:650;white-space:nowrap;box-shadow:0 6px 18px #1830381e;pointer-events:none;z-index:4;transition:opacity .25s ease}
+.walker-bubble:after{content:'';position:absolute;left:50%;bottom:-6px;transform:translateX(-50%) rotate(45deg);width:10px;height:10px;background:#fffffffa;border-right:1px solid #cdd9dc;border-bottom:1px solid #cdd9dc}
+.walker-bubble.cramped{background:#fff5f5fa;color:#9c2c2c;border-color:#ebb8b8}
+.walker-bubble.cramped:after{background:#fff5f5fa;border-color:#ebb8b8}
+
+.text-action-btn{border:1px solid #c9dcd5;background:#eef6f2;color:#215446;font-size:12px;font-weight:650;padding:4px 9px;border-radius:7px}
+.text-action-btn:hover{background:#dfeee7}
