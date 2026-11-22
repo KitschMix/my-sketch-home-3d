@@ -333,6 +333,9 @@ const furnMaterials={
   mirror:new THREE.MeshStandardMaterial({color:0xd8ecf2,metalness:.55,roughness:.12}),
   wardrobe:new THREE.MeshStandardMaterial({color:0xebe7de,roughness:.75}),
   screen:new THREE.MeshStandardMaterial({color:0x222c30,roughness:.25,metalness:.35}),
+  fridgeBody:new THREE.MeshStandardMaterial({color:0x575b5e,roughness:.45,metalness:.45}),
+  fridgeDoor:new THREE.MeshStandardMaterial({color:0x868c91,roughness:.32,metalness:.62}),
+  fridgeTrim:new THREE.MeshStandardMaterial({color:0xdce1e5,roughness:.2,metalness:.85}),
   cloth1:new THREE.MeshStandardMaterial({color:0xcedae0,roughness:.88}),
   cloth2:new THREE.MeshStandardMaterial({color:0xe8dfd5,roughness:.88}),
   generic:new THREE.MeshStandardMaterial({color:0xf4f6f7,roughness:.55})
@@ -516,6 +519,24 @@ function buildCustomFurniture3D(items){
       addLocalBox(g,0,.01,d/2-.01,w-.006,mid-gap/2-.01,.02,furnMaterials.pureWhite);
       addLocalBox(g,0,mid+gap/2,d/2-.01,w-.006,h-(mid+gap/2)-.008,.02,furnMaterials.pureWhite);
       addLocalBox(g,0,mid-gap/2,d/2-.016,w-.02,gap,.012,furnMaterials.softWhite);
+    }else if(item.type==='fridge'){
+      // 사진 기반 메탈 그레이 상냉장·하냉동 2도어 냉장고 (기본 60×66×185cm)
+      const h=item.h||1.85, foot=.025, bodyH=h-foot;
+      const splitY=foot+bodyH*.39; // 아래 냉동 39%, 위 냉장 61%
+      // 바닥 받침발
+      for(const sx of [-1,1])for(const sz of [-1,1]){
+        addLocalBox(g,sx*(w/2-.06),0,sz*(d/2-.06),.04,foot,.04,furnMaterials.screen);
+      }
+      // 다크 그레이 본체
+      addLocalBox(g,0,foot,-.02,w,bodyH,d-.04,furnMaterials.fridgeBody);
+      // 아래 냉동실 메탈 도어
+      addLocalBox(g,0,foot+.006,d/2-.02,w-.006,splitY-foot-.024,.04,furnMaterials.fridgeDoor);
+      // 위 냉장실 메탈 도어
+      addLocalBox(g,0,splitY+.014,d/2-.02,w-.006,h-(splitY+.014)-.004,.04,furnMaterials.fridgeDoor);
+      // 도어 경계 실버 트림 띠
+      addLocalBox(g,0,splitY-.004,d/2+.001,w-.008,.018,.008,furnMaterials.fridgeTrim);
+      // 상단 작은 로고 포인트
+      addLocalBox(g,0,h-.14,d/2+.002,.07,.012,.004,furnMaterials.fridgeTrim);
     }else if(item.type==='wash_tower'){
       const h=item.h||1.89, r=Math.min(w,d,h*.45)*.33;
       addLocalBox(g,0,0,0,w,h,d,furnMaterials.pureWhite);

@@ -29,8 +29,9 @@ export const FURNITURE_CATALOG = [
   { type: 'cabinet1',  name: '수납장 1',   w: 120, d: 40,  h: 0.82, color: '#ffffff', stroke: '#7b8d92', icon: '🗄' },
   { type: 'cabinet2',  name: '수납장 2',   w: 80,  d: 40,  h: 1.80, color: '#ffffff', stroke: '#6c8087', icon: '🗃' },
   { type: 'slim_cab',  name: '틈새수납장', w: 40,  d: 33,  h: 1.80, color: '#ffffff', stroke: '#7b8d92', icon: '▯' },
-  { type: 'wash_tower',name: '세탁기타워', w: 70,  d: 75,  h: 1.89, color: '#f7f9fa', stroke: '#5d737a', icon: '🫧' },
-  { type: 'tv_set',    name: 'TV다이+TV',  w: 150, d: 40,  h: 0.48, color: '#ffffff', stroke: '#546973', icon: '📺' },
+  { type: 'wash_tower',    name: '세탁기타워', w: 70,  d: 75,  h: 1.89, color: '#f7f9fa', stroke: '#5d737a', icon: '🫧' },
+  { type: 'fridge',        name: '냉장고',     w: 60,  d: 66,  h: 1.85, color: '#cfd5d8', stroke: '#576166', icon: '🧊' },
+  { type: 'tv_set',        name: 'TV다이+TV',  w: 150, d: 40,  h: 0.48, color: '#ffffff', stroke: '#546973', icon: '📺' },
   { type: 'wardrobe',  name: '옷장',       w: 120, d: 60,  h: 1.95, color: '#f4f2ec', stroke: '#7f786c', icon: '🚪' },
   { type: 'table',     name: '식탁',       w: 120, d: 75,  h: 0.74, color: '#f7f5f0', stroke: '#8f8472', icon: '🍽' },
   { type: 'dresser',   name: '서랍장',     w: 80,  d: 45,  h: 0.85, color: '#f7f5f0', stroke: '#8c8376', icon: '📦' },
@@ -770,6 +771,9 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
         if (item.type === 'vanity2') {
           g.append(svgEl('rect', { x: item.w * 0.22, y: -item.d / 2 + 4, width: item.w * 0.24, height: item.d - 8, rx: 2, fill: '#eef3f4', stroke: '#9ab0b5', 'stroke-width': 1 }));
         }
+      } else if (item.type === 'fridge') {
+        // 냉장고: 앞면 도어 라인 강조
+        g.append(svgEl('line', { x1: -item.w / 2 + 5, y1: item.d / 2 - 5, x2: item.w / 2 - 5, y2: item.d / 2 - 5, stroke: '#454e52', 'stroke-width': 3 }));
       } else if (item.type === 'wash_tower') {
         // 세탁기 타워: 앞면 표시 + 원형 드럼 표시
         g.append(svgEl('circle', { cx: 0, cy: 0, r: Math.min(item.w, item.d) * 0.3, fill: 'none', stroke: '#6e868d', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }));
