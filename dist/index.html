@@ -121,18 +121,31 @@
           <div class="selection-actions" id="selection-actions" hidden>
             <button id="btn-rotate-ccw" class="bar-btn" type="button" title="반시계 방향 90도 회전">↺ 90°</button>
             <button id="btn-rotate-cw" class="bar-btn primary" type="button" title="시계 방향 90도 회전 (단축키 R)">↻ 90° 회전</button>
-            <label class="inline-size">
-              <span>가로</span>
-              <input id="sel-w" type="number" min="20" max="500" step="5">
-            </label>
-            <label class="inline-size">
-              <span>세로</span>
-              <input id="sel-d" type="number" min="20" max="500" step="5">
-            </label>
-            <label class="inline-size">
-              <span>높이</span>
-              <input id="sel-h" type="number" min="20" max="235" step="5">
-            </label>
+            <div class="inline-group" id="std-size-controls">
+              <label class="inline-size">
+                <span>가로</span>
+                <input id="sel-w" type="number" min="20" max="500" step="5">
+              </label>
+              <label class="inline-size">
+                <span>세로</span>
+                <input id="sel-d" type="number" min="20" max="500" step="5">
+              </label>
+              <label class="inline-size">
+                <span>높이</span>
+                <input id="sel-h" type="number" min="20" max="235" step="5">
+              </label>
+            </div>
+            <div class="inline-group" id="arch-controls" hidden>
+              <div class="seg-group" role="group" aria-label="아치 문 위치">
+                <button type="button" class="seg-btn" data-arch-pos="left">왼쪽</button>
+                <button type="button" class="seg-btn active" data-arch-pos="center">중앙</button>
+                <button type="button" class="seg-btn" data-arch-pos="right">오른쪽</button>
+              </div>
+              <label class="inline-size">
+                <span>문 폭</span>
+                <input id="sel-arch-w" type="number" min="50" max="200" step="5" value="90">
+              </label>
+            </div>
             <button id="btn-duplicate" class="bar-btn" type="button" title="같은 가구 하나 더 만들기">복제</button>
             <button id="btn-delete" class="bar-btn danger" type="button" title="선택한 가구 삭제 (Delete)">삭제</button>
           </div>

@@ -31,6 +31,7 @@ export const FURNITURE_CATALOG = [
   { type: 'slim_cab',  name: '틈새수납장', w: 40,  d: 33,  h: 1.80, color: '#ffffff', stroke: '#7b8d92', icon: '▯' },
   { type: 'wash_tower',    name: '세탁기타워', w: 70,  d: 75,  h: 1.89, color: '#f7f9fa', stroke: '#5d737a', icon: '🫧' },
   { type: 'fridge',        name: '냉장고',     w: 60,  d: 66,  h: 1.85, color: '#cfd5d8', stroke: '#576166', icon: '🧊' },
+  { type: 'arch_wall',     name: '아치형 가벽', w: 200, d: 10,  h: 2.35, color: '#f3f1eb', stroke: '#4d676e', icon: '⛩' },
   { type: 'tv_set',        name: 'TV다이+TV',  w: 150, d: 40,  h: 0.48, color: '#ffffff', stroke: '#546973', icon: '📺' },
   { type: 'wardrobe',  name: '옷장',       w: 120, d: 60,  h: 1.95, color: '#f4f2ec', stroke: '#7f786c', icon: '🚪' },
   { type: 'table',     name: '식탁',       w: 120, d: 75,  h: 0.74, color: '#f7f5f0', stroke: '#8f8472', icon: '🍽' },
@@ -80,6 +81,54 @@ function getItemBox(item) {
   const hw = (rotated ? item.d : item.w) / 2;
   const hd = (rotated ? item.w : item.d) / 2;
   return { x1: item.x - hw, z1: item.z - hd, x2: item.x + hw, z2: item.z + hd };
+}
+
+export function getArchDoorRange(item) {
+  const w = item.w || 200;
+  const aw = clamp(Number(item.archWidth) || 90, 50, Math.max(50, w - 20));
+  const margin = Math.min(24, Math.max(8, (w - aw) * 0.22));
+  const pos = item.archPos || 'center';
+  let cx = 0;
+  if (pos === 'left') cx = -w / 2 + margin + aw / 2;
+  else if (pos === 'right') cx = w / 2 - margin - aw / 2;
+  return { left: cx - aw / 2, right: cx + aw / 2, aw, cx };
+}
+
+// 아치형 가벽을 현재 위치에서 가장 가까운 양쪽 벽 사이에 자동으로 딱 맞춤
+function fitArchWallToBounds(item) {
+  const wallsAll = [...plan.outerWalls, ...plan.innerWalls, ...plan.windows, ...plan.openings];
+  const isVertical = (item.rotation % 180) !== 0;
+  const halfT = (item.d || 10) / 2;
+
+  if (!isVertical) {
+    // 가로 가벽: item.z 선상에서 왼쪽 벽 끝 ~ 오른쪽 벽 시작 탐색
+    let leftEdge = -Infinity;
+    let rightEdge = Infinity;
+    for (const [wx, wz, ww, wd] of wallsAll) {
+      if (wz + wd <= item.z - halfT + 1 || wz >= item.z + halfT - 1) continue;
+      if (wx + ww <= item.x + 2 && wx + ww > leftEdge) leftEdge = wx + ww;
+      if (wx >= item.x - 2 && wx < rightEdge) rightEdge = wx;
+    }
+    if (Number.isFinite(leftEdge) && Number.isFinite(rightEdge) && rightEdge - leftEdge >= 60) {
+      item.w = Math.round(rightEdge - leftEdge);
+      item.x = (leftEdge + rightEdge) / 2;
+    }
+  } else {
+    // 세로 가벽: item.x 선상에서 위쪽 벽 끝 ~ 아래쪽 벽 시작 탐색
+    let topEdge = -Infinity;
+    let bottomEdge = Infinity;
+    for (const [wx, wz, ww, wd] of wallsAll) {
+      if (wx + ww <= item.x - halfT + 1 || wx >= item.x + halfT - 1) continue;
+      if (wz + wd <= item.z + 2 && wz + wd > topEdge) topEdge = wz + wd;
+      if (wz >= item.z - 2 && wz < bottomEdge) bottomEdge = wz;
+    }
+    if (Number.isFinite(topEdge) && Number.isFinite(bottomEdge) && bottomEdge - topEdge >= 60) {
+      item.w = Math.round(bottomEdge - topEdge);
+      item.z = (topEdge + bottomEdge) / 2;
+    }
+  }
+  item.d = 10;
+  item.archWidth = clamp(Number(item.archWidth) || 90, 50, Math.max(50, item.w - 20));
 }
 
 function boxesOverlap(a, b, tol = 1.5) {
@@ -148,7 +197,7 @@ function validateAll(items, boilerPreset) {
       warns.push('집 도면 바깥으로 벗어남');
     }
 
-    if (wallBoxes.some(wb => boxesOverlap(box, wb, 1.5))) {
+    if (item.type !== 'arch_wall' && wallBoxes.some(wb => boxesOverlap(box, wb, 1.5))) {
       warns.push('벽과 겹침');
     }
 
@@ -200,6 +249,9 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   const selW = $('sel-w');
   const selD = $('sel-d');
   const selH = $('sel-h');
+  const stdSizeControls = $('std-size-controls');
+  const archControls = $('arch-controls');
+  const selArchW = $('sel-arch-w');
   const snapToggle = $('snap-toggle');
   const banner = $('placement-banner');
   const bannerText = $('placement-banner-text');
@@ -519,6 +571,11 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       z: clamp(snap(z), -10, 510),
       rotation: 0
     };
+    if (item.type === 'arch_wall') {
+      item.archPos = 'center';
+      item.archWidth = 90;
+      fitArchWallToBounds(item);
+    }
     items.push(item);
     selectedId = item.id;
     setPlaceMode(false);
@@ -533,6 +590,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     const item = getSelected();
     if (!item) return;
     item.rotation = (item.rotation + delta + 360) % 360;
+    if (item.type === 'arch_wall') fitArchWallToBounds(item);
     notify();
   }
 
@@ -728,15 +786,49 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
         transform: `translate(${item.x} ${item.z}) rotate(${item.rotation})`
       });
 
-      g.append(svgEl('rect', {
-        x: -item.w / 2, y: -item.d / 2, width: item.w, height: item.d, rx: 5,
-        fill: hasWarn ? '#ffe5e5' : (item.color || '#ffffff'),
-        stroke: hasWarn ? '#d13434' : (isSel ? '#1d6f5f' : (item.stroke || '#607578')),
-        'stroke-width': (isSel || hasWarn) ? 3.2 : 1.8
-      }));
+      if (item.type === 'arch_wall') {
+        // 아치형 가벽: 양쪽 막힌 벽체 + 가운데 뚫린 아치 개구부 표현
+        const { left, right, aw } = getArchDoorRange(item);
+        const wallColor = hasWarn ? '#d94c4c' : (isSel ? '#206657' : '#4a646b');
+        const lw = Math.max(0, left - (-item.w / 2));
+        const rw = Math.max(0, item.w / 2 - right);
+        if (lw > 0) g.append(svgEl('rect', { x: -item.w / 2, y: -item.d / 2, width: lw, height: item.d, fill: wallColor, rx: 1.5 }));
+        if (rw > 0) g.append(svgEl('rect', { x: right, y: -item.d / 2, width: rw, height: item.d, fill: wallColor, rx: 1.5 }));
+        // 아치 문 개구부(하얀 점선 통로)
+        g.append(svgEl('rect', {
+          x: left, y: -item.d / 2, width: aw, height: item.d,
+          fill: '#ffffff', 'fill-opacity': 0.85, stroke: isSel ? '#1d6f5f' : '#7b9999', 'stroke-width': 1.5, 'stroke-dasharray': '4 3'
+        }));
+        // 선택 시 감싸는 테두리
+        if (isSel) {
+          g.append(svgEl('rect', {
+            x: -item.w / 2 - 4, y: -item.d / 2 - 4, width: item.w + 8, height: item.d + 8, rx: 4,
+            fill: 'none', stroke: '#24826f', 'stroke-width': 1.8, 'stroke-dasharray': '5 4'
+          }));
+        }
+        const textRot = item.rotation === 180 ? 180 : (item.rotation === 270 ? 90 : (item.rotation === 90 ? -90 : 0));
+        const lbl = svgEl('text', {
+          x: (left + right) / 2, y: -item.d / 2 - 7,
+          'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700,
+          fill: hasWarn ? '#9e1f1f' : '#2a4d46',
+          transform: `rotate(${textRot} ${(left + right) / 2} ${-item.d / 2 - 7})`,
+          'pointer-events': 'none'
+        });
+        lbl.textContent = `아치문 ${aw}cm`;
+        g.append(lbl);
+      } else {
+        g.append(svgEl('rect', {
+          x: -item.w / 2, y: -item.d / 2, width: item.w, height: item.d, rx: 5,
+          fill: hasWarn ? '#ffe5e5' : (item.color || '#ffffff'),
+          stroke: hasWarn ? '#d13434' : (isSel ? '#1d6f5f' : (item.stroke || '#607578')),
+          'stroke-width': (isSel || hasWarn) ? 3.2 : 1.8
+        }));
+      }
 
       // 가구 종류별 2D 심볼 디테일
-      if (item.type === 'bed') {
+      if (item.type === 'arch_wall') {
+        // 위에서 전용 렌더링 완료
+      } else if (item.type === 'bed') {
         g.append(svgEl('rect', { x: -item.w / 2 + 4, y: -item.d / 2 + 4, width: item.w - 8, height: Math.min(26, item.d * 0.18), rx: 4, fill: '#fffdf9', stroke: '#b5a287', 'stroke-width': 1.2 }));
         g.append(svgEl('line', { x1: -item.w / 2, y1: -item.d / 2 + Math.min(48, item.d * 0.3), x2: item.w / 2, y2: -item.d / 2 + Math.min(48, item.d * 0.3), stroke: '#b5a287', 'stroke-width': 1.2, 'stroke-dasharray': '5 3' }));
       } else if (item.type === 'sofa') {
@@ -786,28 +878,30 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
         g.append(svgEl('circle', { cx: 0, cy: item.d / 2 - 7, r: 3, fill: item.stroke || '#5a6d72', opacity: 0.65 }));
       }
 
-      if (isSel) {
-        g.append(svgEl('rect', {
-          x: -item.w / 2 - 5, y: -item.d / 2 - 5, width: item.w + 10, height: item.d + 10, rx: 7,
-          fill: 'none', stroke: hasWarn ? '#d13434' : '#24826f', 'stroke-width': 1.8, 'stroke-dasharray': '6 4'
-        }));
-      }
+      if (item.type !== 'arch_wall') {
+        if (isSel) {
+          g.append(svgEl('rect', {
+            x: -item.w / 2 - 5, y: -item.d / 2 - 5, width: item.w + 10, height: item.d + 10, rx: 7,
+            fill: 'none', stroke: hasWarn ? '#d13434' : '#24826f', 'stroke-width': 1.8, 'stroke-dasharray': '6 4'
+          }));
+        }
 
-      const textRot = item.rotation === 180 ? 180 : (item.rotation === 270 ? 90 : (item.rotation === 90 ? -90 : 0));
-      const labelGroup = svgEl('g', { transform: `rotate(${textRot})`, 'pointer-events': 'none' });
-      const title = svgEl('text', {
-        x: 0, y: -2, 'text-anchor': 'middle',
-        'font-size': Math.min(14, Math.max(10, Math.min(item.w, item.d) * 0.22)),
-        'font-weight': 700, fill: hasWarn ? '#9e1f1f' : '#22353d'
-      });
-      title.textContent = (hasWarn ? '⚠ ' : '') + item.name;
-      const dim = svgEl('text', {
-        x: 0, y: 12, 'text-anchor': 'middle',
-        'font-size': 10, fill: hasWarn ? '#b83232' : '#4f656e', 'font-weight': 500
-      });
-      dim.textContent = `${item.w}×${item.d}`;
-      labelGroup.append(title, dim);
-      g.append(labelGroup);
+        const textRot = item.rotation === 180 ? 180 : (item.rotation === 270 ? 90 : (item.rotation === 90 ? -90 : 0));
+        const labelGroup = svgEl('g', { transform: `rotate(${textRot})`, 'pointer-events': 'none' });
+        const title = svgEl('text', {
+          x: 0, y: -2, 'text-anchor': 'middle',
+          'font-size': Math.min(14, Math.max(10, Math.min(item.w, item.d) * 0.22)),
+          'font-weight': 700, fill: hasWarn ? '#9e1f1f' : '#22353d'
+        });
+        title.textContent = (hasWarn ? '⚠ ' : '') + item.name;
+        const dim = svgEl('text', {
+          x: 0, y: 12, 'text-anchor': 'middle',
+          'font-size': 10, fill: hasWarn ? '#b83232' : '#4f656e', 'font-weight': 500
+        });
+        dim.textContent = `${item.w}×${item.d}`;
+        labelGroup.append(title, dim);
+        g.append(labelGroup);
+      }
 
       g.addEventListener('pointerdown', e => {
         if (e.button !== 0) return;
@@ -888,10 +982,23 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       selActions.hidden = true;
       return;
     }
-    selTitle.textContent = `선택됨: ${item.name} (${item.rotation}°)`;
-    selW.value = item.w;
-    selD.value = item.d;
-    if (selH) selH.value = Math.round((item.h || getPreset(item.type).h) * 100);
+    const isArch = item.type === 'arch_wall';
+    selTitle.textContent = isArch
+      ? `선택됨: ${item.name} (벽 자동맞춤 ${item.w}cm)`
+      : `선택됨: ${item.name} (${item.rotation}°)`;
+    if (stdSizeControls) stdSizeControls.hidden = isArch;
+    if (archControls) archControls.hidden = !isArch;
+    if (isArch) {
+      const pos = item.archPos || 'center';
+      archControls?.querySelectorAll('[data-arch-pos]').forEach(b => {
+        b.classList.toggle('active', b.dataset.archPos === pos);
+      });
+      if (selArchW) selArchW.value = item.archWidth || 90;
+    } else {
+      selW.value = item.w;
+      selD.value = item.d;
+      if (selH) selH.value = Math.round((item.h || getPreset(item.type).h) * 100);
+    }
     selActions.hidden = false;
   }
 
@@ -902,6 +1009,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       if (!item) return;
       item.x = clamp(snap(pt.x + dragState.offsetX), -10, 810);
       item.z = clamp(snap(pt.z + dragState.offsetZ), -10, 510);
+      if (item.type === 'arch_wall') fitArchWallToBounds(item);
       dragState.moved = true;
       refreshValidationAndRender();
       return;
@@ -1028,6 +1136,22 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     const defCm = Math.round(getPreset(item.type).h * 100);
     const hCm = clamp(Math.round(Number(selH.value) || defCm), 20, 235);
     item.h = hCm / 100;
+    notify();
+  });
+
+  archControls?.querySelectorAll('[data-arch-pos]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = getSelected();
+      if (!item || item.type !== 'arch_wall') return;
+      item.archPos = btn.dataset.archPos;
+      notify();
+    });
+  });
+
+  selArchW?.addEventListener('change', () => {
+    const item = getSelected();
+    if (!item || item.type !== 'arch_wall') return;
+    item.archWidth = clamp(Math.round(Number(selArchW.value) || 90), 50, Math.max(50, item.w - 20));
     notify();
   });
 

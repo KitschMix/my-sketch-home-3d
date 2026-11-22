@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { plan } from './plan.js';
-import { initInterior } from './interior.js';
+import { initInterior, getArchDoorRange } from './interior.js';
 
 const $ = id => document.getElementById(id);
 const host = $('canvas-host'), stage = $('stage');
@@ -269,6 +269,7 @@ function setWallHeight(value){
   wallHeight=Number(value);$('wall-height').value=String(wallHeight);$('wall-value').textContent=`${wallHeight.toFixed(2)} m`;
   for(const [id,h]of [['low-wall',1],['full-wall',2.35]]){$(id).classList.toggle('selected',Math.abs(wallHeight-h)<.001);$(id).setAttribute('aria-pressed',String(Math.abs(wallHeight-h)<.001));}
   buildWalls();
+  if(typeof buildCustomFurniture3D==='function'&&typeof currentCustomItems!=='undefined')buildCustomFurniture3D(currentCustomItems);
 }
 $('wall-height').addEventListener('input',e=>setWallHeight(e.target.value));
 $('low-wall').addEventListener('click',()=>setWallHeight(1));$('full-wall').addEventListener('click',()=>setWallHeight(2.35));
@@ -519,6 +520,39 @@ function buildCustomFurniture3D(items){
       addLocalBox(g,0,.01,d/2-.01,w-.006,mid-gap/2-.01,.02,furnMaterials.pureWhite);
       addLocalBox(g,0,mid+gap/2,d/2-.01,w-.006,h-(mid+gap/2)-.008,.02,furnMaterials.pureWhite);
       addLocalBox(g,0,mid-gap/2,d/2-.016,w-.02,gap,.012,furnMaterials.softWhite);
+    }else if(item.type==='arch_wall'){
+      // 둥근 아치형 가벽 (집 벽 높이와 연동, 아이보리/화이트 톤)
+      const fullH=item.h||plan.height;
+      const curH=Math.min(wallHeight,fullH);
+      const {left,right,aw,cx}=getArchDoorRange(item);
+      const lx=cm(left), rx=cm(right), cax=cm(cx), r=cm(aw)/2;
+      const archTop=Math.min(2.12,fullH-.16);
+      const springY=Math.max(.35,archTop-r);
+      const wallMat=materials.wall;
+      const cutMat=materials.cut;
+      if(curH<archTop+.02){
+        // 낮은 벽 모드에서는 문 양쪽 벽체만 깔끔하게 절단 표시
+        const lw=lx-(-w/2), rw=(w/2)-rx;
+        if(lw>.01)addLocalBox(g,-w/2+lw/2,0,0,lw,curH,d,[wallMat,wallMat,cutMat,wallMat,wallMat,wallMat]);
+        if(rw>.01)addLocalBox(g,rx+rw/2,0,0,rw,curH,d,[wallMat,wallMat,cutMat,wallMat,wallMat,wallMat]);
+      }else{
+        // 반원 아치 프로파일을 Shape + ExtrudeGeometry로 정밀 생성
+        const shape=new THREE.Shape();
+        shape.moveTo(-w/2,0);
+        shape.lineTo(-w/2,curH);
+        shape.lineTo(w/2,curH);
+        shape.lineTo(w/2,0);
+        shape.lineTo(rx,0);
+        shape.lineTo(rx,springY);
+        shape.absarc(cax,springY,r,0,Math.PI,false);
+        shape.lineTo(lx,0);
+        shape.closePath();
+        const geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,curveSegments:28});
+        geo.translate(0,0,-d/2);
+        const mesh=new THREE.Mesh(geo,[wallMat,wallMat]);
+        mesh.castShadow=true;mesh.receiveShadow=true;
+        g.add(mesh);
+      }
     }else if(item.type==='fridge'){
       // 사진 기반 메탈 그레이 상냉장·하냉동 2도어 냉장고 (기본 60×66×185cm)
       const h=item.h||1.85, foot=.025, bodyH=h-foot;
@@ -701,6 +735,21 @@ function rebuildWalkGrid(){
   ];
   const furnObs=[];
   for(const item of currentCustomItems){
+    if(item.type==='arch_wall'){
+      // 아치형 가벽은 양쪽 막힌 벽만 장애물, 가운데 아치 문은 통과 가능!
+      const {left,right}=getArchDoorRange(item);
+      const isVert=(item.rotation%180)!==0;
+      const segs=[];
+      const lw=left-(-item.w/2), rw=(item.w/2)-right;
+      if(lw>2)segs.push({c:(-item.w/2+left)/2, len:lw});
+      if(rw>2)segs.push({c:(right+item.w/2)/2, len:rw});
+      const sign=(item.rotation===180||item.rotation===270)?-1:1;
+      for(const s of segs){
+        if(!isVert)furnObs.push([item.x+s.c*sign-s.len/2, item.z-item.d/2, s.len, item.d]);
+        else furnObs.push([item.x-item.d/2, item.z+s.c*sign-s.len/2, item.d, s.len]);
+      }
+      continue;
+    }
     const rot=(item.rotation%180)!==0;
     const w=rot?item.d:item.w, d=rot?item.w:item.d;
     furnObs.push([item.x-w/2,item.z-d/2,w,d]);

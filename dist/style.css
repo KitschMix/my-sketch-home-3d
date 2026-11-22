@@ -80,3 +80,8 @@
 
 .text-action-btn{border:1px solid #c9dcd5;background:#eef6f2;color:#215446;font-size:12px;font-weight:650;padding:4px 9px;border-radius:7px}
 .text-action-btn:hover{background:#dfeee7}
+
+.inline-group{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seg-group{display:inline-flex;background:#eef3f4;padding:3px;border-radius:8px;border:1px solid #d5dfe2;gap:2px}
+.seg-btn{border:0;background:transparent;color:#526a72;font-size:12px;font-weight:650;padding:5px 10px;border-radius:6px}
+.seg-btn.active{background:#275a4c;color:#fff}
