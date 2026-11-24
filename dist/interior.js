@@ -3,7 +3,21 @@ import { plan } from './plan.js';
 const STORAGE_KEY = 'room-tour-interior-furniture-v1';
 const BOILER_STORAGE_KEY = 'room-tour-boiler-dir-v1';
 const SAVED_PLANS_KEY = 'room-tour-saved-plans-v1';
+const EXTRA_COSTS_KEY = 'room-tour-extra-costs-v1';
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const DEFAULT_EXTRA_COSTS = [
+  { id: 'c-broker',  name: '매매 중개수수료',               range: '100~110만',  amount: 105, enabled: true },
+  { id: 'c-reg',     name: '소유권이전 등기비',             range: '45~75만',    amount: 60,  enabled: true },
+  { id: 'c-stamp',   name: '매매계약서 인지세',             range: '0~15만',     amount: 7.5, enabled: true },
+  { id: 'c-loan',    name: '대출 부대비용',                 range: '15~50만',    amount: 30,  enabled: true },
+  { id: 'c-move',    name: '포장이사',                      range: '55~100만',   amount: 75,  enabled: true },
+  { id: 'c-ladder',  name: '사다리차·엘리베이터 사용료',    range: '0~30만',     amount: 15,  enabled: true },
+  { id: 'c-clean',   name: '입주청소',                      range: '18~30만',    amount: 24,  enabled: true },
+  { id: 'c-utility', name: '인터넷·정수기 이전, 폐기물',    range: '0~15만',     amount: 10,  enabled: true },
+  { id: 'c-settle',  name: '기존 집 관리비·공과금 정산',    range: '5~30만',     amount: 15,  enabled: true },
+  { id: 'c-repair',  name: '도배·장판·실리콘 등 수리',      range: '20~100만+',  amount: 50,  enabled: true }
+];
 
 export const BOILER_PRESETS = [
   { id: 0, label: '위쪽 벽(오른쪽)', x: 752, z: 3,  w: 38, d: 25, rot: 0 },
@@ -240,6 +254,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   const wInput = $('furn-width');
   const dInput = $('furn-depth');
   const hInput = $('furn-height');
+  const priceInput = $('furn-price');
   const placeBtn = $('place-mode-btn');
   const placedListEl = $('placed-list');
   const placedCountEl = $('placed-count');
@@ -249,6 +264,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   const selW = $('sel-w');
   const selD = $('sel-d');
   const selH = $('sel-h');
+  const selPrice = $('sel-price');
   const stdSizeControls = $('std-size-controls');
   const archControls = $('arch-controls');
   const selArchW = $('sel-arch-w');
@@ -260,6 +276,17 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   const saveBadge = $('save-badge');
   const boilerDirBtn = $('boiler-dir-btn');
   const exportPlanBtn = $('export-plan-btn');
+  const toggleBudgetBtn = $('toggle-budget-btn');
+  const budgetPanel = $('budget-panel');
+  const budgetTotalEl = $('budget-total');
+  const budgetFurnSubEl = $('budget-furn-sub');
+  const budgetExtraSubEl = $('budget-extra-sub');
+  const budgetFurnSum2El = $('budget-furn-sum2');
+  const budgetFurnListEl = $('budget-furn-list');
+  const budgetExtraListEl = $('budget-extra-list');
+  const budgetSecFurn = $('budget-sec-furn');
+  const budgetSecExtra = $('budget-sec-extra');
+  const addExtraCostBtn = $('add-extra-cost-btn');
   const savePlanBtn = $('save-plan-btn');
   const savedPlansListEl = $('saved-plans-list');
   const savedPlansCountEl = $('saved-plans-count');
@@ -267,6 +294,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   let items = loadItems();
   let boilerIdx = loadBoilerIdx();
   let savedPlans = loadSavedPlans();
+  let extraCosts = loadExtraCosts();
   let activePlanId = null;
   let selectedId = null;
   let activeType = 'bed';
@@ -331,6 +359,113 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     return 0;
   }
 
+  function loadExtraCosts() {
+    try {
+      const raw = localStorage.getItem(EXTRA_COSTS_KEY);
+      if (!raw) return DEFAULT_EXTRA_COSTS.map(c => ({ ...c }));
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_EXTRA_COSTS.map(c => ({ ...c }));
+    } catch {
+      return DEFAULT_EXTRA_COSTS.map(c => ({ ...c }));
+    }
+  }
+
+  function saveExtraCosts() {
+    try {
+      localStorage.setItem(EXTRA_COSTS_KEY, JSON.stringify(extraCosts));
+    } catch { /* ignore */ }
+  }
+
+  function fmtMan(val) {
+    const n = Math.round((Number(val) || 0) * 10) / 10;
+    return `${n.toLocaleString('ko-KR')}만 원`;
+  }
+
+  function renderBudget() {
+    if (!budgetTotalEl) return;
+    const furnSum = items.reduce((acc, it) => acc + (Number(it.price) || 0), 0);
+    const extraSum = extraCosts.reduce((acc, c) => acc + (c.enabled ? (Number(c.amount) || 0) : 0), 0);
+    const total = furnSum + extraSum;
+
+    budgetTotalEl.textContent = fmtMan(total);
+    budgetFurnSubEl.textContent = `${(Math.round(furnSum * 10) / 10).toLocaleString('ko-KR')}만`;
+    budgetExtraSubEl.textContent = `${(Math.round(extraSum * 10) / 10).toLocaleString('ko-KR')}만`;
+    if (budgetFurnSum2El) budgetFurnSum2El.textContent = fmtMan(furnSum);
+
+    // 가구 견적 리스트
+    if (budgetFurnListEl) {
+      if (!items.length) {
+        budgetFurnListEl.innerHTML = '<p class="empty-hint">도면에 가구를 놓으면 금액이 여기에 합산돼요.</p>';
+      } else {
+        budgetFurnListEl.innerHTML = '';
+        for (const item of items) {
+          const row = document.createElement('div');
+          row.className = 'budget-row';
+          row.innerHTML = `
+            <div class="budget-row-left">
+              <span class="budget-name" title="${item.name}">${item.name}</span>
+            </div>
+            <div class="budget-input-wrap">
+              <input type="number" min="0" max="99999" step="0.5" value="${Number(item.price) || 0}" aria-label="${item.name} 금액(만원)">
+              <span class="budget-unit">만</span>
+            </div>
+          `;
+          const inp = row.querySelector('input');
+          inp.addEventListener('change', () => {
+            item.price = Math.max(0, Number(inp.value) || 0);
+            if (selectedId === item.id && selPrice) selPrice.value = item.price;
+            saveItems();
+            renderPlacedList();
+            renderBudget();
+          });
+          budgetFurnListEl.append(row);
+        }
+      }
+    }
+
+    // 이사·등기·도배 등 부대비용 리스트
+    if (budgetExtraListEl) {
+      budgetExtraListEl.innerHTML = '';
+      for (const cost of extraCosts) {
+        const row = document.createElement('div');
+        row.className = `budget-row${cost.enabled ? '' : ' disabled'}`;
+        row.innerHTML = `
+          <div class="budget-row-left">
+            <input type="checkbox" ${cost.enabled ? 'checked' : ''} aria-label="${cost.name} 포함">
+            <div style="min-width:0">
+              <span class="budget-name" title="${cost.name}">${cost.name}</span>
+              ${cost.range ? `<span class="budget-range">${cost.range}</span>` : ''}
+            </div>
+          </div>
+          <div class="budget-input-wrap">
+            <input type="number" min="0" max="99999" step="0.5" value="${Number(cost.amount) || 0}" aria-label="${cost.name} 금액(만원)">
+            <span class="budget-unit">만</span>
+            ${cost.custom ? '<button type="button" class="budget-del" title="항목 삭제">✕</button>' : ''}
+          </div>
+        `;
+        const chk = row.querySelector('input[type=checkbox]');
+        const inp = row.querySelector('input[type=number]');
+        const del = row.querySelector('.budget-del');
+        chk.addEventListener('change', () => {
+          cost.enabled = chk.checked;
+          saveExtraCosts();
+          renderBudget();
+        });
+        inp.addEventListener('change', () => {
+          cost.amount = Math.max(0, Number(inp.value) || 0);
+          saveExtraCosts();
+          renderBudget();
+        });
+        del?.addEventListener('click', () => {
+          extraCosts = extraCosts.filter(c => c.id !== cost.id);
+          saveExtraCosts();
+          renderBudget();
+        });
+        budgetExtraListEl.append(row);
+      }
+    }
+  }
+
   function loadSavedPlans() {
     try {
       const raw = localStorage.getItem(SAVED_PLANS_KEY);
@@ -369,6 +504,10 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       row.querySelector('.placed-select').addEventListener('click', () => {
         items = JSON.parse(JSON.stringify(sp.items || []));
         boilerIdx = Number.isInteger(sp.boilerIdx) ? sp.boilerIdx : 0;
+        if (Array.isArray(sp.extraCosts) && sp.extraCosts.length) {
+          extraCosts = JSON.parse(JSON.stringify(sp.extraCosts));
+          saveExtraCosts();
+        }
         activePlanId = sp.id;
         selectedId = null;
         setPlaceMode(false);
@@ -485,6 +624,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     renderPlacedList();
     updateSelectionBar();
     updateWarningBar();
+    renderBudget();
   }
 
   function notify() {
@@ -515,6 +655,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     const w = clamp(Math.round(Number(wInput.value) || preset.w), 20, 500);
     const d = clamp(Math.round(Number(dInput.value) || preset.d), 20, 500);
     const hCm = clamp(Math.round(Number(hInput?.value) || Math.round(preset.h * 100)), 20, 235);
+    const price = Math.max(0, Number(priceInput?.value) || 0);
     const name = (nameInput.value || '').trim() || preset.name;
     return {
       type: preset.type,
@@ -522,6 +663,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       w,
       d,
       h: hCm / 100,
+      price,
       color: preset.color,
       stroke: preset.stroke
     };
@@ -565,6 +707,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       w: spec.w,
       d: spec.d,
       h: spec.h,
+      price: Number(spec.price) || 0,
       color: spec.color,
       stroke: spec.stroke,
       x: clamp(snap(x), -10, 810),
@@ -937,7 +1080,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       row.innerHTML = `
         <button type="button" class="placed-select" title="${warns.join(', ')}">
           <span class="placed-name">${warns.length ? '<span class="placed-warn">⚠</span>' : ''}${item.name}</span>
-          <span class="placed-dim">${item.w}×${item.d}×${Math.round((item.h || getPreset(item.type).h) * 100)}cm</span>
+          <span class="placed-dim">${item.w}×${item.d}×${Math.round((item.h || getPreset(item.type).h) * 100)}cm${item.price ? ` · ${item.price}만` : ''}</span>
         </button>
         <button type="button" class="placed-del" title="삭제" aria-label="${item.name} 삭제">✕</button>
       `;
@@ -999,6 +1142,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       selD.value = item.d;
       if (selH) selH.value = Math.round((item.h || getPreset(item.type).h) * 100);
     }
+    if (selPrice) selPrice.value = Number(item.price) || 0;
     selActions.hidden = false;
   }
 
@@ -1096,6 +1240,49 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
 
   exportPlanBtn?.addEventListener('click', exportCleanPlanPNG);
 
+  toggleBudgetBtn?.addEventListener('click', () => {
+    if (!budgetPanel) return;
+    budgetPanel.hidden = !budgetPanel.hidden;
+    toggleBudgetBtn.setAttribute('aria-pressed', String(!budgetPanel.hidden));
+  });
+
+  document.querySelectorAll('.budget-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const mode = tab.dataset.btab;
+      document.querySelectorAll('.budget-tab').forEach(b => {
+        const on = b.dataset.btab === mode;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      if (budgetSecFurn) budgetSecFurn.hidden = mode === 'extra';
+      if (budgetSecExtra) budgetSecExtra.hidden = mode === 'furn';
+    });
+  });
+
+  addExtraCostBtn?.addEventListener('click', () => {
+    const name = prompt('추가할 비용 항목 이름을 입력해 주세요:', '기타 비용');
+    if (!name || !name.trim()) return;
+    const rawAmt = prompt('예상 금액을 만 원 단위로 입력해 주세요 (예: 20):', '10');
+    const amount = Math.max(0, Number(rawAmt) || 0);
+    extraCosts.push({
+      id: `c-${Date.now()}`,
+      name: name.trim(),
+      range: '직접 추가',
+      amount,
+      enabled: true,
+      custom: true
+    });
+    saveExtraCosts();
+    renderBudget();
+  });
+
+  selPrice?.addEventListener('change', () => {
+    const item = getSelected();
+    if (!item) return;
+    item.price = Math.max(0, Number(selPrice.value) || 0);
+    notify();
+  });
+
   savePlanBtn?.addEventListener('click', () => {
     const defaultName = `배치안 ${savedPlans.length + 1}`;
     const name = prompt('저장할 배치안 이름을 입력해 주세요:', defaultName);
@@ -1109,7 +1296,8 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       name: trimmed,
       savedAt,
       boilerIdx,
-      items: JSON.parse(JSON.stringify(items))
+      items: JSON.parse(JSON.stringify(items)),
+      extraCosts: JSON.parse(JSON.stringify(extraCosts))
     };
     savedPlans.unshift(entry);
     activePlanId = entry.id;

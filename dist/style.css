@@ -85,3 +85,34 @@
 .seg-group{display:inline-flex;background:#eef3f4;padding:3px;border-radius:8px;border:1px solid #d5dfe2;gap:2px}
 .seg-btn{border:0;background:transparent;color:#526a72;font-size:12px;font-weight:650;padding:5px 10px;border-radius:6px}
 .seg-btn.active{background:#275a4c;color:#fff}
+
+/* ===== 오른쪽 금액 견적 패널 ===== */
+.interior-body{display:flex;flex:1;min-height:0;overflow:hidden}
+.budget-panel{width:308px;flex-shrink:0;background:#fff;border-left:1px solid #dce3e5;display:flex;flex-direction:column;min-height:0}
+.budget-summary{padding:16px 18px;background:linear-gradient(135deg,#1d3b42 0%,#29554d 100%);color:#f3f8f7}
+.budget-label{display:block;font-size:11px;letter-spacing:.04em;color:#b8d4cc;font-weight:600;margin-bottom:4px}
+.budget-total{display:block;font-size:24px;font-weight:750;letter-spacing:-.5px;margin-bottom:10px}
+.budget-subtotals{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#cfe2dc;padding-top:8px;border-top:1px solid #ffffff22}
+.budget-subtotals strong{color:#fff;font-weight:650;margin-left:4px}
+.budget-tabs{display:flex;gap:4px;padding:10px 12px 8px;border-bottom:1px solid #e6ecee;background:#f8fbfb}
+.budget-tab{flex:1;border:1px solid transparent;background:transparent;color:#5f747b;font-size:12px;font-weight:650;padding:6px 6px;border-radius:7px}
+.budget-tab.active{background:#eaf2ee;color:#1e4d41;border-color:#cfe2d9}
+.budget-scroll{flex:1;overflow-y:auto;padding:12px 14px 18px;scrollbar-width:thin}
+.budget-section{margin-bottom:16px}
+.budget-sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.budget-sec-head h3{font-size:13px;font-weight:700;color:#284047;margin:0}
+.budget-sec-sum{font-size:12px;font-weight:700;color:#2b6354}
+.budget-list{display:grid;gap:6px}
+.budget-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;border:1px solid #e4eaec;border-radius:8px;background:#fbfdfd}
+.budget-row.disabled{opacity:.5;background:#f4f6f7}
+.budget-row-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.budget-row-left input[type=checkbox]{accent-color:#295d4f;flex-shrink:0}
+.budget-name{font-size:12.5px;font-weight:600;color:#263b42;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.budget-range{display:block;font-size:10.5px;color:#82959b;font-weight:400}
+.budget-input-wrap{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+.budget-input-wrap input{width:58px;padding:4px 6px;border:1px solid #d4dfe2;border-radius:6px;font-size:12.5px;font-weight:650;text-align:right;color:#20323b;background:#fff}
+.budget-unit{font-size:11.5px;color:#6c8188}
+.budget-del{border:0;background:transparent;color:#93a4aa;width:22px;height:22px;border-radius:5px;font-size:11px;padding:0;flex-shrink:0}
+.budget-del:hover{background:#fae7e7;color:#b44545}
+@media(max-width:1050px){.budget-panel{width:265px}}
+@media(max-width:700px){.interior-body{flex-direction:column}.budget-panel{width:100%;max-height:42vh;border-left:0;border-top:1px solid #dce3e5}}

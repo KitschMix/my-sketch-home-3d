@@ -74,6 +74,10 @@
               <input id="furn-height" type="number" min="20" max="235" step="5" value="52">
             </div>
           </div>
+          <div class="field-row">
+            <label for="furn-price">금액 (만 원)</label>
+            <input id="furn-price" type="number" min="0" max="99999" step="1" value="0" placeholder="예: 35">
+          </div>
           <button id="place-mode-btn" class="primary-button" type="button" aria-pressed="true">도면 클릭해서 놓기 (켜짐)</button>
         </div>
       </section>
@@ -146,6 +150,11 @@
                 <input id="sel-arch-w" type="number" min="50" max="200" step="5" value="90">
               </label>
             </div>
+            <label class="inline-size">
+              <span>금액</span>
+              <input id="sel-price" type="number" min="0" max="99999" step="1" placeholder="0">
+              <span>만</span>
+            </label>
             <button id="btn-duplicate" class="bar-btn" type="button" title="같은 가구 하나 더 만들기">복제</button>
             <button id="btn-delete" class="bar-btn danger" type="button" title="선택한 가구 삭제 (Delete)">삭제</button>
           </div>
@@ -153,6 +162,7 @@
         <div class="topbar-right">
           <button id="boiler-dir-btn" class="bar-btn" type="button" title="보일러 설치 벽면과 방향 변경">보일러 방향</button>
           <button id="export-plan-btn" class="bar-btn" type="button" title="현재 평면 도면을 깔끔한 이미지로 저장">도면 저장</button>
+          <button id="toggle-budget-btn" class="bar-btn" type="button" aria-pressed="true" title="오른쪽 금액 견적 패널 열기/닫기">견적</button>
           <label class="snap-toggle" title="5cm 눈금에 딱 맞게 이동">
             <input id="snap-toggle" type="checkbox" checked>
             <span>5cm 맞춤</span>
@@ -161,17 +171,55 @@
         </div>
       </div>
 
-      <!-- 중앙 2D 평면 도면 영역 -->
-      <div class="plan2d-wrap" id="plan2d-wrap">
-        <div class="warning-bar" id="warning-bar" hidden role="alert">
-          <span class="warning-icon" aria-hidden="true">⚠</span>
-          <span id="warning-text"></span>
+      <!-- 중앙 2D 평면 도면 + 오른쪽 금액 견적 영역 -->
+      <div class="interior-body">
+        <div class="plan2d-wrap" id="plan2d-wrap">
+          <div class="warning-bar" id="warning-bar" hidden role="alert">
+            <span class="warning-icon" aria-hidden="true">⚠</span>
+            <span id="warning-text"></span>
+          </div>
+          <svg id="plan2d-svg" viewBox="-75 -75 990 690" role="application" aria-label="평면 도면 가구 배치 영역"></svg>
+          <div class="placement-banner" id="placement-banner" hidden>
+            <span id="placement-banner-text">도면의 원하는 자리를 클릭해서 놓아주세요</span>
+            <button id="cancel-place-btn" type="button">취소</button>
+          </div>
         </div>
-        <svg id="plan2d-svg" viewBox="-75 -75 990 690" role="application" aria-label="평면 도면 가구 배치 영역"></svg>
-        <div class="placement-banner" id="placement-banner" hidden>
-          <span id="placement-banner-text">도면의 원하는 자리를 클릭해서 놓아주세요</span>
-          <button id="cancel-place-btn" type="button">취소</button>
-        </div>
+
+        <!-- 오른쪽 금액 견적 패널 -->
+        <aside class="budget-panel" id="budget-panel" aria-label="금액 견적">
+          <div class="budget-summary">
+            <span class="budget-label">총 예상 견적</span>
+            <strong class="budget-total" id="budget-total">0만 원</strong>
+            <div class="budget-subtotals">
+              <span>가구 <strong id="budget-furn-sub">0만</strong></span>
+              <span>기타·이사 <strong id="budget-extra-sub">0만</strong></span>
+            </div>
+          </div>
+
+          <div class="budget-tabs" role="tablist" aria-label="견적 분류">
+            <button type="button" class="budget-tab active" data-btab="all" aria-selected="true">전체</button>
+            <button type="button" class="budget-tab" data-btab="furn" aria-selected="false">가구</button>
+            <button type="button" class="budget-tab" data-btab="extra" aria-selected="false">도배·이사·등기</button>
+          </div>
+
+          <div class="budget-scroll">
+            <section class="budget-section" id="budget-sec-furn">
+              <div class="budget-sec-head">
+                <h3>배치 가구 금액</h3>
+                <span class="budget-sec-sum" id="budget-furn-sum2">0만 원</span>
+              </div>
+              <div class="budget-list" id="budget-furn-list"></div>
+            </section>
+
+            <section class="budget-section" id="budget-sec-extra">
+              <div class="budget-sec-head">
+                <h3>이사 · 등기 · 수리</h3>
+                <button type="button" id="add-extra-cost-btn" class="text-action-btn">+ 항목 추가</button>
+              </div>
+              <div class="budget-list" id="budget-extra-list"></div>
+            </section>
+          </div>
+        </aside>
       </div>
 
       <!-- 도면 하단 안내 바 -->
