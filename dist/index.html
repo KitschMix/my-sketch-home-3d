@@ -172,6 +172,10 @@
           </div>
         </div>
         <div class="topbar-right">
+          <div class="undo-group" role="group" aria-label="작업 되돌리기 및 다시 실행">
+            <button id="btn-undo" class="bar-btn" type="button" title="되돌리기 (Ctrl+Z)" disabled>↩ 되돌리기</button>
+            <button id="btn-redo" class="bar-btn" type="button" title="다시 실행 (Ctrl+Y)" disabled>↪ 다시실행</button>
+          </div>
           <button id="boiler-dir-btn" class="bar-btn" type="button" title="보일러 설치 벽면과 방향 변경">보일러 방향</button>
           <button id="export-plan-btn" class="bar-btn" type="button" title="현재 평면 도면을 깔끔한 이미지로 저장">도면 저장</button>
           <label class="snap-toggle" title="5cm 눈금에 딱 맞게 이동">
@@ -198,7 +202,7 @@
       <!-- 도면 하단 안내 바 -->
       <div class="interior-bottombar">
         <span class="interaction-hint">
-          도면 클릭 또는 드래그로 배치 <span>·</span> 놓인 가구 드래그 이동 <span>·</span> R키 90° 회전 <span>·</span> Delete키 삭제
+          도면 클릭·드래그 배치 <span>·</span> R키 90° 회전 <span>·</span> F키 좌우반전 <span>·</span> Ctrl+Z 되돌리기 <span>·</span> Ctrl+Y 다시실행
         </span>
         <span class="save-badge" id="save-badge">자동 저장됨</span>
       </div>

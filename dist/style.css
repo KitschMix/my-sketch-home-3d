@@ -131,3 +131,6 @@
 .budget-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start}
 .budget-card{background:#fff;border:1px solid #dce4e6;border-radius:14px;padding:18px 20px;box-shadow:0 6px 20px #1b343c08}
 @media(max-width:700px){.budget-stage{padding:16px}.budget-grid{grid-template-columns:1fr}.budget-summary-wide .budget-total{font-size:26px}}
+
+.undo-group{display:inline-flex;gap:4px}
+.bar-btn:disabled{opacity:.42;cursor:not-allowed;filter:none}

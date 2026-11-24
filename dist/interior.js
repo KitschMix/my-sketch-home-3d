@@ -320,6 +320,8 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   const warningText = $('warning-text');
   const saveBadge = $('save-badge');
   const boilerDirBtn = $('boiler-dir-btn');
+  const undoBtn = $('btn-undo');
+  const redoBtn = $('btn-redo');
   const exportPlanBtn = $('export-plan-btn');
   const toggleBudgetBtn = $('toggle-budget-btn');
   const budgetPanel = $('budget-panel');
@@ -341,6 +343,9 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   let savedPlans = loadSavedPlans();
   let extraCosts = loadExtraCosts();
   let activePlanId = null;
+  let historyStack = [];
+  let historyIdx = -1;
+  const MAX_HISTORY = 60;
   let selectedId = null;
   let activeType = 'bed';
   let placeMode = true;
@@ -557,6 +562,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
         selectedId = null;
         setPlaceMode(false);
         saveItems();
+        pushHistory();
         refreshValidationAndRender();
         renderSavedPlans();
         onChange?.(items);
@@ -672,8 +678,54 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     renderBudget();
   }
 
+  function updateHistoryButtons() {
+    if (undoBtn) undoBtn.disabled = historyIdx <= 0;
+    if (redoBtn) redoBtn.disabled = historyIdx < 0 || historyIdx >= historyStack.length - 1;
+  }
+
+  function pushHistory() {
+    const snapStr = JSON.stringify({ items, boilerIdx });
+    if (historyIdx >= 0 && historyStack[historyIdx] === snapStr) {
+      updateHistoryButtons();
+      return;
+    }
+    historyStack = historyStack.slice(0, historyIdx + 1);
+    historyStack.push(snapStr);
+    if (historyStack.length > MAX_HISTORY) historyStack.shift();
+    historyIdx = historyStack.length - 1;
+    updateHistoryButtons();
+  }
+
+  function applyHistoryAt(idx) {
+    if (idx < 0 || idx >= historyStack.length) return;
+    historyIdx = idx;
+    const parsed = JSON.parse(historyStack[historyIdx]);
+    items = Array.isArray(parsed.items) ? parsed.items : [];
+    boilerIdx = Number.isInteger(parsed.boilerIdx) ? parsed.boilerIdx : 0;
+    if (selectedId && !items.some(i => i.id === selectedId)) selectedId = null;
+    setPlaceMode(false);
+    saveItems();
+    refreshValidationAndRender();
+    onChange?.(items);
+    onBoilerChange?.(getBoilerPreset());
+    updateHistoryButtons();
+  }
+
+  function undo() {
+    if (historyIdx <= 0) return;
+    applyHistoryAt(historyIdx - 1);
+    saveBadge.textContent = '되돌림';
+  }
+
+  function redo() {
+    if (historyIdx >= historyStack.length - 1) return;
+    applyHistoryAt(historyIdx + 1);
+    saveBadge.textContent = '다시 실행됨';
+  }
+
   function notify() {
     saveItems();
+    pushHistory();
     refreshValidationAndRender();
     onChange?.(items);
   }
@@ -1336,9 +1388,13 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   boilerDirBtn?.addEventListener('click', () => {
     boilerIdx = (boilerIdx + 1) % BOILER_PRESETS.length;
     saveItems();
+    pushHistory();
     refreshValidationAndRender();
     onBoilerChange?.(getBoilerPreset());
   });
+
+  undoBtn?.addEventListener('click', undo);
+  redoBtn?.addEventListener('click', redo);
 
   exportPlanBtn?.addEventListener('click', exportCleanPlanPNG);
 
@@ -1476,6 +1532,17 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   window.addEventListener('keydown', e => {
     if ($('interior-stage').hidden) return;
     if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+      e.preventDefault();
+      redo();
+      return;
+    }
     if (e.key === 'r' || e.key === 'R') {
       e.preventDefault();
       rotateSelected(90);
@@ -1497,6 +1564,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   });
 
   selectCatalogType('bed', true);
+  pushHistory();
   refreshValidationAndRender();
   renderSavedPlans();
   onChange?.(items);
