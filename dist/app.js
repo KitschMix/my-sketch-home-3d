@@ -644,18 +644,23 @@ function buildCustomFurniture3D(items){
   }
 }
 
-// 상단 탭 전환 (3D 둘러보기 ↔ 인테리어 배치)
+// 상단 탭 전환 (3D 둘러보기 ↔ 인테리어 배치 ↔ 금액 계산기)
 function setMode(mode){
   const is3D=mode==='3d';
+  const isInterior=mode==='interior';
+  const isBudget=mode==='budget';
   $('workspace').dataset.mode=mode;
   $('tab-3d').classList.toggle('active',is3D);
   $('tab-3d').setAttribute('aria-selected',String(is3D));
-  $('tab-interior').classList.toggle('active',!is3D);
-  $('tab-interior').setAttribute('aria-selected',String(!is3D));
+  $('tab-interior').classList.toggle('active',isInterior);
+  $('tab-interior').setAttribute('aria-selected',String(isInterior));
+  $('tab-budget')?.classList.toggle('active',isBudget);
+  $('tab-budget')?.setAttribute('aria-selected',String(isBudget));
   $('sidebar-3d').hidden=!is3D;
   $('stage').hidden=!is3D;
-  $('sidebar-interior').hidden=is3D;
-  $('interior-stage').hidden=is3D;
+  $('sidebar-interior').hidden=!isInterior;
+  $('interior-stage').hidden=!isInterior;
+  if($('budget-stage'))$('budget-stage').hidden=!isBudget;
   if(is3D){
     requestAnimationFrame(()=>resize());
   }
@@ -663,6 +668,7 @@ function setMode(mode){
 
 $('tab-3d').addEventListener('click',()=>setMode('3d'));
 $('tab-interior').addEventListener('click',()=>setMode('interior'));
+$('tab-budget')?.addEventListener('click',()=>setMode('budget'));
 
 let currentCustomItems=[];
 // ===== 키 178cm · 100kg 체형 남자 3D 산책 애니메이션 =====
@@ -1187,3 +1193,4 @@ initInterior({
   onGo3D: () => setMode('3d')
 });
 if(location.hash==='#interior')setMode('interior');
+else if(location.hash==='#budget')setMode('budget');
