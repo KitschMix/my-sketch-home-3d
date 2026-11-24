@@ -7,7 +7,7 @@
   <meta name="description" content="함께 정리한 집 도면을 회전하고 확대하며 둘러보고, 2D 평면에서 가구를 배치하는 공간 뷰어.">
   <title>우리 집 · 3D 공간 & 인테리어</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=20261124">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -125,6 +125,7 @@
           <div class="selection-actions" id="selection-actions" hidden>
             <button id="btn-rotate-ccw" class="bar-btn" type="button" title="반시계 방향 90도 회전">↺ 90°</button>
             <button id="btn-rotate-cw" class="bar-btn primary" type="button" title="시계 방향 90도 회전 (단축키 R)">↻ 90° 회전</button>
+            <button id="btn-flip-x" class="bar-btn" type="button" title="선택한 가구 좌우 반전 (단축키 F)">⇄ 좌우반전</button>
             <div class="inline-group" id="std-size-controls">
               <label class="inline-size">
                 <span>가로</span>
@@ -137,6 +138,16 @@
               <label class="inline-size">
                 <span>높이</span>
                 <input id="sel-h" type="number" min="20" max="235" step="5">
+              </label>
+            </div>
+            <div class="inline-group" id="l-desk-controls" hidden>
+              <label class="inline-size" title="위쪽 가로 상판의 앞뒤 깊이">
+                <span>가로깊이</span>
+                <input id="sel-l-top" type="number" min="30" max="120" step="5" value="60">
+              </label>
+              <label class="inline-size" title="오른쪽 세로 상판의 좌우 폭">
+                <span>세로폭</span>
+                <input id="sel-l-side" type="number" min="30" max="120" step="5" value="50">
               </label>
             </div>
             <div class="inline-group" id="arch-controls" hidden>
@@ -232,7 +243,7 @@
     </section>
   </main>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=20261124"></script>
   <script>window.addEventListener('error',()=>{if(!document.getElementById('loading').hidden){document.getElementById('loading').hidden=true;document.getElementById('error-panel').hidden=false;}});</script>
 </body>
 </html>

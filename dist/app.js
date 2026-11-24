@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { plan } from './plan.js';
-import { initInterior, getArchDoorRange } from './interior.js';
+import { initInterior, getArchDoorRange, getLDeskDims } from './interior.js';
 
 const $ = id => document.getElementById(id);
 const host = $('canvas-host'), stage = $('stage');
@@ -354,6 +354,7 @@ function buildCustomFurniture3D(items){
     const w=cm(item.w), d=cm(item.d);
     g.position.set(px(item.x),0,pz(item.z));
     g.rotation.y=-THREE.MathUtils.degToRad(item.rotation||0);
+    if(item.flipX&&item.type!=='arch_wall'&&item.type!=='l_desk')g.scale.x=-1;
 
     if(item.type==='bed'){
       const h=item.h||.52, frameH=h*.44, matH=h*.46;
@@ -398,6 +399,31 @@ function buildCustomFurniture3D(items){
       addLocalBox(g,-.04,h,d*.18,.38,.018,.13,furnMaterials.softWhite);
       addLocalBox(g,.22,h,d*.18,.06,.02,.10,furnMaterials.softWhite);
       addLocalBox(g,w/2-.15,0,0,.20,Math.min(.44,h-.10),.42,furnMaterials.pureWhite);
+    }else if(item.type==='l_desk'){
+      // ㄱ자 화이트 책상 (음수 스케일 없이 flipX 직접 좌표 계산 + 프레임·다리로 입체감 강화)
+      const h=item.h||.74, top=.04, leg=.042, apron=.045;
+      const ld=getLDeskDims(item);
+      const td=cm(ld.topDepth), sw=cm(ld.sideWidth), remD=Math.max(.05,d-td);
+      const flip=!!item.flipX;
+      const sideX=flip?(-w/2+sw/2):(w/2-sw/2);
+      // 위쪽 가로 상판 + 하부 프레임
+      addLocalBox(g,0,h-top,-d/2+td/2,w,top,td,furnMaterials.pureWhite);
+      addLocalBox(g,0,h-top-apron,-d/2+td/2,w-.06,apron,td-.06,furnMaterials.softWhite);
+      // 세로 보조 상판 + 하부 프레임
+      addLocalBox(g,sideX,h-top,-d/2+td+remD/2,sw,top,remD,furnMaterials.pureWhite);
+      addLocalBox(g,sideX,h-top-apron,-d/2+td+remD/2,sw-.06,apron,Math.max(.03,remD-.04),furnMaterials.softWhite);
+      // 6개 다리 (메탈/실버 프레임 느낌으로 하얀 상판과 선명하게 구분)
+      const m=.04;
+      const legPts=flip?[
+        [-w/2+m,-d/2+m],[w/2-m,-d/2+m],
+        [w/2-m,-d/2+td-m],[-w/2+sw-m,-d/2+td-m],
+        [-w/2+sw-m,d/2-m],[-w/2+m,d/2-m]
+      ]:[
+        [-w/2+m,-d/2+m],[w/2-m,-d/2+m],
+        [-w/2+m,-d/2+td-m],[w/2-sw+m,-d/2+td-m],
+        [w/2-sw+m,d/2-m],[w/2-m,d/2-m]
+      ];
+      for(const [lx,lz] of legPts)addLocalBox(g,lx,0,lz,leg,h-top,leg,materials.metal);
     }else if(item.type==='table'){
       const h=item.h||.74, top=.045, leg=.05;
       addLocalBox(g,0,h-top,0,w,top,d,furnMaterials.pureWhite);
@@ -747,6 +773,24 @@ function rebuildWalkGrid(){
       for(const s of segs){
         if(!isVert)furnObs.push([item.x+s.c*sign-s.len/2, item.z-item.d/2, s.len, item.d]);
         else furnObs.push([item.x-item.d/2, item.z+s.c*sign-s.len/2, item.d, s.len]);
+      }
+      continue;
+    }
+    if(item.type==='l_desk'){
+      const ld=getLDeskDims(item);
+      const localRects=[
+        [-ld.w/2,-ld.d/2,ld.w/2,-ld.d/2+ld.topDepth],
+        item.flipX
+          ? [-ld.w/2,-ld.d/2+ld.topDepth,-ld.w/2+ld.sideWidth,ld.d/2]
+          : [ld.w/2-ld.sideWidth,-ld.d/2+ld.topDepth,ld.w/2,ld.d/2]
+      ];
+      const rad=((item.rotation||0)*Math.PI)/180;
+      const cos=Math.round(Math.cos(rad)), sin=Math.round(Math.sin(rad));
+      for(const [x1,z1,x2,z2] of localRects){
+        const pts=[[x1,z1],[x2,z1],[x2,z2],[x1,z2]].map(([lx,lz])=>[item.x+lx*cos-lz*sin,item.z+lx*sin+lz*cos]);
+        const mnX=Math.min(...pts.map(p=>p[0])), mxX=Math.max(...pts.map(p=>p[0]));
+        const mnZ=Math.min(...pts.map(p=>p[1])), mxZ=Math.max(...pts.map(p=>p[1]));
+        furnObs.push([mnX,mnZ,mxX-mnX,mxZ-mnZ]);
       }
       continue;
     }

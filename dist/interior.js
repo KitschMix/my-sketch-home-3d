@@ -31,6 +31,7 @@ export const FURNITURE_CATALOG = [
   { type: 'sofa',      name: '소파',       w: 180, d: 85,  h: 0.78, color: '#c8d9d2', stroke: '#4c7266', icon: '🛋' },
   { type: 'desk',      name: '일반 책상',  w: 120, d: 60,  h: 0.74, color: '#ffffff', stroke: '#8c999e', icon: '⬜' },
   { type: 'desk_dual', name: '컴퓨터 책상', w: 140, d: 70, h: 0.74, color: '#ffffff', stroke: '#5d737d', icon: '🖥' },
+  { type: 'l_desk',    name: 'ㄱ자 책상',  w: 160, d: 140, h: 0.74, color: '#ffffff', stroke: '#6c8087', icon: '┐' },
   { type: 'chair',         name: '의자',       w: 48,  d: 48,  h: 0.82, color: '#f5f6f7', stroke: '#829096', icon: '🪑' },
   { type: 'office_chair1', name: '컴퓨터의자1', w: 62,  d: 62,  h: 1.05, color: '#f4f7f8', stroke: '#60767f', icon: '💺' },
   { type: 'office_chair2', name: '컴퓨터의자2', w: 66,  d: 66,  h: 1.22, color: '#eef2f5', stroke: '#455c66', icon: '🎮' },
@@ -95,6 +96,45 @@ function getItemBox(item) {
   const hw = (rotated ? item.d : item.w) / 2;
   const hd = (rotated ? item.w : item.d) / 2;
   return { x1: item.x - hw, z1: item.z - hd, x2: item.x + hw, z2: item.z + hd };
+}
+
+export function getLDeskDims(item) {
+  const w = item.w || 160;
+  const d = item.d || 140;
+  const topDepth = clamp(Number(item.topDepth) || 60, 30, Math.max(30, d - 20));
+  const sideWidth = clamp(Number(item.sideWidth) || 50, 30, Math.max(30, w - 20));
+  return { w, d, topDepth, sideWidth };
+}
+
+function getItemBoxes(item) {
+  if (item.type !== 'l_desk') return [getItemBox(item)];
+  // ㄱ자 책상은 위쪽 가로 상판 + 오른쪽(또는 좌우반전 시 왼쪽) 세로 상판 2개 영역으로 분리
+  const { w, d, topDepth, sideWidth } = getLDeskDims(item);
+  const flip = !!item.flipX;
+  const localRects = [
+    { x1: -w / 2, z1: -d / 2, x2: w / 2, z2: -d / 2 + topDepth },
+    flip
+      ? { x1: -w / 2, z1: -d / 2 + topDepth, x2: -w / 2 + sideWidth, z2: d / 2 }
+      : { x1: w / 2 - sideWidth, z1: -d / 2 + topDepth, x2: w / 2, z2: d / 2 }
+  ];
+  const rad = ((item.rotation || 0) * Math.PI) / 180;
+  const cos = Math.round(Math.cos(rad));
+  const sin = Math.round(Math.sin(rad));
+  return localRects.map(r => {
+    const pts = [
+      [r.x1, r.z1], [r.x2, r.z1], [r.x2, r.z2], [r.x1, r.z2]
+    ].map(([lx, lz]) => [item.x + lx * cos - lz * sin, item.z + lx * sin + lz * cos]);
+    return {
+      x1: Math.min(...pts.map(p => p[0])),
+      z1: Math.min(...pts.map(p => p[1])),
+      x2: Math.max(...pts.map(p => p[0])),
+      z2: Math.max(...pts.map(p => p[1]))
+    };
+  });
+}
+
+function itemBoxesOverlap(aBoxes, bBoxes, tol = 1.5) {
+  return aBoxes.some(ab => bBoxes.some(bb => boxesOverlap(ab, bb, tol)));
 }
 
 export function getArchDoorRange(item) {
@@ -198,44 +238,46 @@ function validateAll(items, boilerPreset) {
 
   for (const item of items) {
     const warns = [];
-    const box = getItemBox(item);
+    const subBoxes = getItemBoxes(item);
 
-    const testPts = [
-      [item.x, item.z],
-      [box.x1 + 2, box.z1 + 2],
-      [box.x2 - 2, box.z1 + 2],
-      [box.x1 + 2, box.z2 - 2],
-      [box.x2 - 2, box.z2 - 2]
-    ];
-    if (testPts.some(([x, z]) => !pointInPolygon(x, z, plan.perimeter))) {
-      warns.push('집 도면 바깥으로 벗어남');
-    }
+    const outOfBounds = subBoxes.some(box => {
+      const cx = (box.x1 + box.x2) / 2, cz = (box.z1 + box.z2) / 2;
+      const testPts = [
+        [cx, cz],
+        [box.x1 + 2, box.z1 + 2],
+        [box.x2 - 2, box.z1 + 2],
+        [box.x1 + 2, box.z2 - 2],
+        [box.x2 - 2, box.z2 - 2]
+      ];
+      return testPts.some(([x, z]) => !pointInPolygon(x, z, plan.perimeter));
+    });
+    if (outOfBounds) warns.push('집 도면 바깥으로 벗어남');
 
-    if (item.type !== 'arch_wall' && wallBoxes.some(wb => boxesOverlap(box, wb, 1.5))) {
+    if (item.type !== 'arch_wall' && subBoxes.some(box => wallBoxes.some(wb => boxesOverlap(box, wb, 1.5)))) {
       warns.push('벽과 겹침');
     }
 
     for (const door of DOOR_SWINGS) {
-      if (boxIntersectsDoorSwing(box, door)) {
+      if (subBoxes.some(box => boxIntersectsDoorSwing(box, door))) {
         warns.push(`${door.name} 열리는 범위 침범`);
         collidedDoors.add(door.id);
       }
     }
     for (const pass of DOOR_PASSAGES) {
-      if (boxesOverlap(box, rectToBox(pass.x, pass.z, pass.w, pass.d), 1.5)) {
+      if (subBoxes.some(box => boxesOverlap(box, rectToBox(pass.x, pass.z, pass.w, pass.d), 1.5))) {
         warns.push(`${pass.name} 막힘`);
       }
     }
 
     for (const fx of fixedBoxes) {
-      if (boxesOverlap(box, fx.box, 1.5)) {
+      if (subBoxes.some(box => boxesOverlap(box, fx.box, 1.5))) {
         warns.push(`${fx.name}와 겹침`);
       }
     }
 
     for (const other of items) {
       if (other.id === item.id) continue;
-      if (boxesOverlap(box, getItemBox(other), 1.5)) {
+      if (itemBoxesOverlap(subBoxes, getItemBoxes(other), 1.5)) {
         warns.push(`'${other.name}'와 겹침`);
       }
     }
@@ -266,6 +308,9 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   const selH = $('sel-h');
   const selPrice = $('sel-price');
   const stdSizeControls = $('std-size-controls');
+  const lDeskControls = $('l-desk-controls');
+  const selLTop = $('sel-l-top');
+  const selLSide = $('sel-l-side');
   const archControls = $('arch-controls');
   const selArchW = $('sel-arch-w');
   const snapToggle = $('snap-toggle');
@@ -718,6 +763,9 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       item.archPos = 'center';
       item.archWidth = 90;
       fitArchWallToBounds(item);
+    } else if (item.type === 'l_desk') {
+      item.topDepth = 60;
+      item.sideWidth = 50;
     }
     items.push(item);
     selectedId = item.id;
@@ -734,6 +782,17 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     if (!item) return;
     item.rotation = (item.rotation + delta + 360) % 360;
     if (item.type === 'arch_wall') fitArchWallToBounds(item);
+    notify();
+  }
+
+  function flipSelectedX() {
+    const item = getSelected();
+    if (!item) return;
+    if (item.type === 'arch_wall') {
+      item.archPos = item.archPos === 'left' ? 'right' : (item.archPos === 'right' ? 'left' : 'center');
+    } else {
+      item.flipX = !item.flipX;
+    }
     notify();
   }
 
@@ -959,6 +1018,41 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
         });
         lbl.textContent = `아치문 ${aw}cm`;
         g.append(lbl);
+      } else if (item.type === 'l_desk') {
+        // ㄱ자 책상 6각형 폴리곤 렌더링 (좌우반전 지원)
+        const { w, d, topDepth, sideWidth } = getLDeskDims(item);
+        const flip = !!item.flipX;
+        const pts = (flip ? [
+          `${-w / 2},${-d / 2}`,
+          `${w / 2},${-d / 2}`,
+          `${w / 2},${-d / 2 + topDepth}`,
+          `${-w / 2 + sideWidth},${-d / 2 + topDepth}`,
+          `${-w / 2 + sideWidth},${d / 2}`,
+          `${-w / 2},${d / 2}`
+        ] : [
+          `${-w / 2},${-d / 2}`,
+          `${w / 2},${-d / 2}`,
+          `${w / 2},${d / 2}`,
+          `${w / 2 - sideWidth},${d / 2}`,
+          `${w / 2 - sideWidth},${-d / 2 + topDepth}`,
+          `${-w / 2},${-d / 2 + topDepth}`
+        ]).join(' ');
+        g.append(svgEl('polygon', {
+          points: pts,
+          fill: hasWarn ? '#ffe5e5' : (item.color || '#ffffff'),
+          stroke: hasWarn ? '#d13434' : (isSel ? '#1d6f5f' : (item.stroke || '#607578')),
+          'stroke-width': (isSel || hasWarn) ? 3.2 : 1.8,
+          'stroke-linejoin': 'round'
+        }));
+        const textRot = item.rotation === 180 ? 180 : (item.rotation === 270 ? 90 : (item.rotation === 90 ? -90 : 0));
+        const lblX = flip ? sideWidth / 4 : -sideWidth / 4;
+        const lbl = svgEl('g', { transform: `translate(${lblX} ${-d / 2 + topDepth / 2}) rotate(${textRot})`, 'pointer-events': 'none' });
+        const t1 = svgEl('text', { x: 0, y: -2, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: hasWarn ? '#9e1f1f' : '#22353d' });
+        t1.textContent = (hasWarn ? '⚠ ' : '') + item.name;
+        const t2 = svgEl('text', { x: 0, y: 11, 'text-anchor': 'middle', 'font-size': 9.5, fill: hasWarn ? '#b83232' : '#4f656e' });
+        t2.textContent = `${w}×${d} (깊이${topDepth}/${sideWidth})`;
+        lbl.append(t1, t2);
+        g.append(lbl);
       } else {
         g.append(svgEl('rect', {
           x: -item.w / 2, y: -item.d / 2, width: item.w, height: item.d, rx: 5,
@@ -969,7 +1063,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       }
 
       // 가구 종류별 2D 심볼 디테일
-      if (item.type === 'arch_wall') {
+      if (item.type === 'arch_wall' || item.type === 'l_desk') {
         // 위에서 전용 렌더링 완료
       } else if (item.type === 'bed') {
         g.append(svgEl('rect', { x: -item.w / 2 + 4, y: -item.d / 2 + 4, width: item.w - 8, height: Math.min(26, item.d * 0.18), rx: 4, fill: '#fffdf9', stroke: '#b5a287', 'stroke-width': 1.2 }));
@@ -1021,7 +1115,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
         g.append(svgEl('circle', { cx: 0, cy: item.d / 2 - 7, r: 3, fill: item.stroke || '#5a6d72', opacity: 0.65 }));
       }
 
-      if (item.type !== 'arch_wall') {
+      if (item.type !== 'arch_wall' && item.type !== 'l_desk') {
         if (isSel) {
           g.append(svgEl('rect', {
             x: -item.w / 2 - 5, y: -item.d / 2 - 5, width: item.w + 10, height: item.d + 10, rx: 7,
@@ -1126,10 +1220,12 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       return;
     }
     const isArch = item.type === 'arch_wall';
+    const isLDesk = item.type === 'l_desk';
     selTitle.textContent = isArch
       ? `선택됨: ${item.name} (벽 자동맞춤 ${item.w}cm)`
       : `선택됨: ${item.name} (${item.rotation}°)`;
     if (stdSizeControls) stdSizeControls.hidden = isArch;
+    if (lDeskControls) lDeskControls.hidden = !isLDesk;
     if (archControls) archControls.hidden = !isArch;
     if (isArch) {
       const pos = item.archPos || 'center';
@@ -1141,6 +1237,11 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
       selW.value = item.w;
       selD.value = item.d;
       if (selH) selH.value = Math.round((item.h || getPreset(item.type).h) * 100);
+      if (isLDesk) {
+        const ld = getLDeskDims(item);
+        if (selLTop) selLTop.value = ld.topDepth;
+        if (selLSide) selLSide.value = ld.sideWidth;
+      }
     }
     if (selPrice) selPrice.value = Number(item.price) || 0;
     selActions.hidden = false;
@@ -1227,6 +1328,7 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   $('cancel-place-btn').addEventListener('click', () => setPlaceMode(false));
   $('btn-rotate-cw').addEventListener('click', () => rotateSelected(90));
   $('btn-rotate-ccw').addEventListener('click', () => rotateSelected(-90));
+  $('btn-flip-x')?.addEventListener('click', flipSelectedX);
   $('btn-duplicate').addEventListener('click', duplicateSelected);
   $('btn-delete').addEventListener('click', deleteSelected);
   $('go-3d-btn').addEventListener('click', () => onGo3D?.());
@@ -1343,6 +1445,20 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     notify();
   });
 
+  selLTop?.addEventListener('change', () => {
+    const item = getSelected();
+    if (!item || item.type !== 'l_desk') return;
+    item.topDepth = clamp(Math.round(Number(selLTop.value) || 60), 30, Math.max(30, item.d - 20));
+    notify();
+  });
+
+  selLSide?.addEventListener('change', () => {
+    const item = getSelected();
+    if (!item || item.type !== 'l_desk') return;
+    item.sideWidth = clamp(Math.round(Number(selLSide.value) || 50), 30, Math.max(30, item.w - 20));
+    notify();
+  });
+
   for (const inp of [nameInput, wInput, dInput, hInput].filter(Boolean)) {
     inp.addEventListener('input', () => {
       if (placeMode) setPlaceMode(true);
@@ -1363,6 +1479,9 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     if (e.key === 'r' || e.key === 'R') {
       e.preventDefault();
       rotateSelected(90);
+    } else if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      flipSelectedX();
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       if (selectedId) {
         e.preventDefault();
