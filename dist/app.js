@@ -1321,7 +1321,9 @@ function startFurnitureAction(item,returnPos,time){
     walkerParts.body.position.set(0,bedTopY+.15,.82);
     walkerParts.leftArm.rotation.z=.12;
     walkerParts.rightArm.rotation.z=-.12;
-    const lines=['침대 편하다~','잠깐 쉬어야지','5분만 더 누워있을까','역시 이불 밖은 위험해','꿀잠 자겠다'];
+    const lines=avatarGender==='male'
+      ? ['침대 길이 괜찮네, 편하다','잠깐 누워있기 딱 좋다','오늘 피곤한데 푹 잘 것 같아']
+      : ['이불 포근하고 너무 좋다~','잠깐만 누워있어도 힐링되네','침대 자리 여기 진짜 괜찮다'];
     showBubble(lines[Math.floor(Math.random()*lines.length)],false,time,2000);
     walkAction={kind:'bed',until:time+2000,returnPos,bubbleY:bedTopY+.58};
   }else{
@@ -1331,7 +1333,9 @@ function startFurnitureAction(item,returnPos,time){
     walkerParts.rightLeg.rotation.x=-Math.PI/2.15;
     walkerParts.leftArm.rotation.x=-.35;
     walkerParts.rightArm.rotation.x=-.35;
-    const lines=['소파 푹신하네','여기서 쉬기 좋다','TV나 좀 볼까','아이고 편하다','커피 한 잔 딱이네'];
+    const lines=avatarGender==='male'
+      ? ['소파 탄탄하고 편하네','여기서 쉬면서 TV 보면 딱이다','거실 뷰가 여기서 잘 보이네']
+      : ['소파 분위기 있고 편해요~','여기서 커피 한 잔 마시면 딱이겠다','앉아서 보니까 집이 더 이쁘네'];
     showBubble(lines[Math.floor(Math.random()*lines.length)],false,time,2000);
     walkAction={kind:'sofa',until:time+2000,returnPos,bubbleY:1.52};
   }
@@ -1386,6 +1390,8 @@ function updateWalker(time){
         walkerParts.leftArm.rotation.x=-swing*.45;
         walkerParts.rightArm.rotation.x=swing*.45;
         walkerParts.body.position.y=Math.abs(swing)*.022;
+      }else if(mag>.25){
+        blockedCountRecent++;
       }
     }else{
       walkerParts.leftLeg.rotation.x*=.82;walkerParts.rightLeg.rotation.x*=.82;
@@ -1631,39 +1637,102 @@ bubbleEl.hidden=true;
 $('labels').append(bubbleEl);
 let bubbleUntil=0, nextBubbleAt=0, blockedCountRecent=0;
 
-function isCurrentSpotCramped(){
+function analyzeWalkerContext(){
   const gx=Math.floor(walkPos.x/GRID_STEP), gz=Math.floor(walkPos.z/GRID_STEP);
   let total=0, blocked=0;
-  for(let dz=-5;dz<=5;dz++)for(let dx=-5;dx<=5;dx++){
+  for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++){
     const nx=gx+dx, nz=gz+dz;
     if(nx<0||nx>=GRID_W||nz<0||nz>=GRID_H)continue;
     total++;
     if(walkGrid[nz*GRID_W+nx])blocked++;
   }
   const tightRatio=total?blocked/total:0;
-  return tightRatio>0.58||blockedCountRecent>0;
+  const threshold=avatarGender==='male'?.36:.45;
+  const cramped=tightRatio>threshold||blockedCountRecent>0;
+
+  let doorBlocked=false;
+  for(const ds of doorStates){
+    const dist=Math.hypot(walkPos.x-ds.hitPos[0],walkPos.z-ds.hitPos[1]);
+    if(dist<105){
+      const dgx=Math.floor(ds.hitPos[0]/GRID_STEP), dgz=Math.floor(ds.hitPos[1]/GRID_STEP);
+      let dtot=0, dblk=0;
+      for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){
+        const nx=dgx+dx, nz=dgz+dz;
+        if(nx<0||nx>=GRID_W||nz<0||nz>=GRID_H)continue;
+        dtot++;
+        if(walkGrid[nz*GRID_W+nx])dblk++;
+      }
+      if((dtot&&dblk/dtot>.38)||blockedCountRecent>0)doorBlocked=true;
+    }
+  }
+
+  let roomId='hall';
+  for(const r of plan.rooms){
+    const [rx,rz,rw,rh]=r.bounds;
+    if(walkPos.x>=rx&&walkPos.x<=rx+rw&&walkPos.z>=rz&&walkPos.z<=rz+rh){roomId=r.id;break;}
+  }
+  return {cramped,doorBlocked,hasFurniture:currentCustomItems.length>0,roomId};
 }
 
-const GOOD_LINES=[
-  '인테리어가 이쁘다','동선이 딱 좋네','집이 아늑하다','오늘 뭐 먹지?',
-  '청소 한 번 해야겠다','물 한 잔 마셔야지','집이 제일 편하네',
-  '햇빛 잘 들겠다','이 배치 꽤 괜찮은데?','택배 올 거 있었나?'
-];
-const CRAMPED_LINES=[
-  '좀 비좁네','여긴 살짝 좁다','어깨 걸릴 것 같아',
-  '조금만 넓히면 좋겠네','가구 위치 좀 옮겨볼까'
-];
+function pickContextLine(){
+  const ctx=analyzeWalkerContext();
+  const isMale=avatarGender==='male';
+
+  if(ctx.doorBlocked){
+    return {
+      cramped:true,
+      text:(isMale
+        ? ['문 열고 나가기가 좀 빡빡하네','문 앞에 가구가 가까워서 들락날락하기 힘들다','문 열릴 공간은 좀 더 비워야겠는데?']
+        : ['문 열고 나가기 살짝 걸리적거리네','문 앞이 좁아서 문 열기 힘들어요','문 근처는 조금 비워두는 게 좋겠다']
+      )[Math.floor(Math.random()*3)]
+    };
+  }
+
+  if(ctx.cramped){
+    return {
+      cramped:true,
+      text:(isMale
+        ? ['어깨 걸릴 것 같아, 여긴 되게 좁네','100kg 체격엔 이 통로가 좀 빡빡하다','지나가기가 되게 좁네, 가구 간격 좀 띄워볼까','몸 돌리기도 살짝 좁은데?']
+        : ['어머 여긴 생각보다 되게 좁네','지나다니는 자리가 좀 좁아요','가구 사이가 너무 붙어있어서 답답해요','조금만 넓히면 동선이 훨씬 편하겠다']
+      )[Math.floor(Math.random()*4)]
+    };
+  }
+
+  if(!ctx.hasFurniture){
+    return {
+      cramped:false,
+      text:(isMale
+        ? ['아직 텅 비었네, 큰 가구부터 배치해볼까','집 구조가 반듯해서 가구 놓기 좋겠다','기본 구조는 깔끔하고 넓어 보이네','서향 큰 창문 쪽으로 햇빛이 잘 들겠다']
+        : ['아직 가구가 하나도 없네요, 뭐부터 놓아볼까?','집 구조가 예뻐서 인테리어 하기 좋겠다!','공간이 깔끔해서 어떤 가구든 잘 어울리겠어요','서향 큰 창문이 있어서 채광이 참 좋겠다']
+      )[Math.floor(Math.random()*4)]
+    };
+  }
+
+  if(ctx.roomId==='bath'||ctx.roomId==='utility'){
+    return {
+      cramped:false,
+      text:(isMale
+        ? ['여긴 딱 필요한 만큼만 아담하네','동선이 막히지 않고 괜찮네']
+        : ['아담하지만 쓰기 편한 구조네요','정리만 잘하면 깔끔하게 쓰겠어요']
+      )[Math.floor(Math.random()*2)]
+    };
+  }
+
+  const goodPool=isMale
+    ? ['가구 배치가 깔끔해서 다니기 편하다','집 구조가 좋아서 동선이 잘 나오네','인테리어 꽤 괜찮은데? 이쁘다','이 정도 공간이면 답답하지 않고 딱 좋네','서향 큰 창문 덕분에 거실이 환하다']
+    : ['와, 인테리어 진짜 이쁘다!','가구 배치가 좋아서 집이 훨씬 넓어 보여요','집 구조도 좋고 동선도 너무 편하네요','분위기가 아늑하고 색감이 참 이쁘다','서향 창문으로 들어오는 느낌이 너무 좋아요'];
+  return {cramped:false,text:goodPool[Math.floor(Math.random()*goodPool.length)]};
+}
 
 function maybeTriggerBubble(time){
   if(!walkActive)return;
   if(time<nextBubbleAt)return;
-  const cramped=isCurrentSpotCramped();
-  const pool=cramped?CRAMPED_LINES:GOOD_LINES;
-  bubbleEl.textContent=pool[Math.floor(Math.random()*pool.length)];
-  bubbleEl.classList.toggle('cramped',cramped);
+  const res=pickContextLine();
+  bubbleEl.textContent=res.text;
+  bubbleEl.classList.toggle('cramped',res.cramped);
   bubbleEl.hidden=false;
-  bubbleUntil=time+3200;
-  nextBubbleAt=time+8500+Math.random()*4500; // 8.5~13초마다 가끔 등장
+  bubbleUntil=time+3400;
+  nextBubbleAt=time+8000+Math.random()*4000; // 8~12초마다 상황에 맞게 등장
   blockedCountRecent=0;
 }
 
