@@ -47,9 +47,6 @@ const roomLights=[
   new THREE.PointLight(0xffdfb0,0,8.5,1.4),
   new THREE.PointLight(0xffdfb0,0,6.5,1.4)
 ];
-roomLights[0].position.set(px(160),2.22,pz(150));
-roomLights[1].position.set(px(500),2.22,pz(155));
-roomLights[2].position.set(px(150),2.22,pz(400));
 for(const rl of roomLights)scene.add(rl);
 const model=new THREE.Group();scene.add(model);
 const floors=new THREE.Group(), walls=new THREE.Group(), fixtures=new THREE.Group(), customFurniture=new THREE.Group(), dimensions=new THREE.Group();
@@ -74,6 +71,9 @@ const materials={
 };
 const cm=v=>v/100;
 const px=x=>cm(x)-4, pz=z=>cm(z)-2.5;
+roomLights[0].position.set(px(160),2.22,pz(150));
+roomLights[1].position.set(px(500),2.22,pz(155));
+roomLights[2].position.set(px(150),2.22,pz(400));
 function box(group,x,z,w,d,h,mat,y=0){
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(cm(w),h,cm(d)),mat);
   mesh.position.set(px(x+w/2),y+h/2,pz(z+d/2));mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;
