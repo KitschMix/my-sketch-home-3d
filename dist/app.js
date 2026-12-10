@@ -35,7 +35,7 @@ controls.update();
 const hemiLight=new THREE.HemisphereLight(0xe9f5ff,0xc9c1ad,1.6);
 scene.add(hemiLight);
 const sun=new THREE.DirectionalLight(0xfff6e7,2.3);
-sun.position.set(-4,10,6);sun.castShadow=true;
+sun.position.set(-3,8,-9);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;
 sun.shadow.normalBias=.035;sun.shadow.bias=-.0004;sun.shadow.radius=4;
@@ -119,6 +119,35 @@ for(const room of plan.rooms){
 }
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(35,35),new THREE.ShadowMaterial({color:0x52676c,opacity:.18}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.13;ground.receiveShadow=true;scene.add(ground);
+
+// 3D 필드 바닥 동·서·남·북 방위 표시 (큰 창문 = 서향 기준)
+function addFieldCompass(label,sub,x,z,isMain=false){
+  const canvas=document.createElement('canvas');canvas.width=320;canvas.height=160;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=isMain?'rgba(24,52,64,0.90)':'rgba(255,255,255,0.88)';
+  ctx.strokeStyle=isMain?'rgba(120,196,214,0.9)':'rgba(95,120,128,0.45)';
+  ctx.lineWidth=6;
+  ctx.beginPath();ctx.roundRect(10,12,300,136,28);ctx.fill();ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=isMain?'#ffffff':'#20343d';
+  ctx.font='700 62px "Malgun Gothic","Segoe UI",sans-serif';
+  ctx.fillText(label,160,sub?62:82);
+  if(sub){
+    ctx.fillStyle=isMain?'#a8dfee':'#5b737b';
+    ctx.font='600 26px "Malgun Gothic","Segoe UI",sans-serif';
+    ctx.fillText(sub,160,118);
+  }
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+  const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false});
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.18,.59),mat);
+  mesh.rotation.x=-Math.PI/2;
+  mesh.position.set(px(x),-.112,pz(z));
+  scene.add(mesh);
+}
+addFieldCompass('서','큰 창문 (서향)',480,-82,true);
+addFieldCompass('동','현관 쪽',400,582,false);
+addFieldCompass('남','작은·큰방 창',-92,250,false);
+addFieldCompass('북','주방·세탁실',892,200,false);
 
 function wallBox(x,z,w,d,base,top){
   const h=Math.min(wallHeight,top)-base;if(h<=.001)return;
@@ -362,7 +391,7 @@ function applyLightingMode(mode){
   stage.classList.toggle('night-mode',mode==='night');
   if(mode==='morning'){
     hemiLight.color.setHex(0xfff4e2);hemiLight.groundColor.setHex(0xd6cbb8);hemiLight.intensity=1.55;
-    sun.color.setHex(0xffeed1);sun.intensity=2.15;sun.position.set(7,7.5,5);
+    sun.color.setHex(0xffeed1);sun.intensity=2.15;sun.position.set(-2,7.5,9); // 아침: 동쪽(+Z)에서 햇빛
     fillLight.color.setHex(0xdceefa);fillLight.intensity=.65;
     for(const rl of roomLights)rl.intensity=0;
     renderer.toneMappingExposure=.96;
@@ -374,7 +403,7 @@ function applyLightingMode(mode){
     renderer.toneMappingExposure=1.08;
   }else{
     hemiLight.color.setHex(0xe9f5ff);hemiLight.groundColor.setHex(0xc9c1ad);hemiLight.intensity=1.6;
-    sun.color.setHex(0xfff6e7);sun.intensity=2.3;sun.position.set(-4,10,6);
+    sun.color.setHex(0xfff6e7);sun.intensity=2.3;sun.position.set(-3,8,-9); // 오후: 서쪽(-Z, 큰 창문)에서 햇빛
     fillLight.color.setHex(0xd4e8f5);fillLight.intensity=.7;
     for(const rl of roomLights)rl.intensity=0;
     renderer.toneMappingExposure=.95;

@@ -871,6 +871,31 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   }
 
   function buildStaticPlan(layer) {
+    const compassDirs = [
+      { label: '서 (큰 창문)', x: 480, y: -46, main: true },
+      { label: '동', x: 400, y: 562, main: false },
+      { label: '남', x: -48, y: 255, main: false },
+      { label: '북', x: 855, y: 200, main: false }
+    ];
+    for (const c of compassDirs) {
+      const g = svgEl('g', { 'pointer-events': 'none' });
+      const bw = c.main ? 124 : 44, bh = 28;
+      g.append(svgEl('rect', {
+        x: c.x - bw / 2, y: c.y - bh / 2, width: bw, height: bh, rx: 14,
+        fill: c.main ? '#1f4452' : '#ffffff',
+        stroke: c.main ? '#1f4452' : '#a8bcc1',
+        'stroke-width': 1.5
+      }));
+      const txt = svgEl('text', {
+        x: c.x, y: c.y + 5, 'text-anchor': 'middle',
+        fill: c.main ? '#ffffff' : '#263e47',
+        'font-size': 13, 'font-weight': 700
+      });
+      txt.textContent = c.label;
+      g.append(txt);
+      layer.append(g);
+    }
+
     const pts = plan.perimeter.map(([x, z]) => `${x},${z}`).join(' ');
     layer.append(svgEl('polygon', { points: pts, fill: '#f9fbfb', stroke: '#b8c6c9', 'stroke-width': 2 }));
 
