@@ -139,6 +139,12 @@
         <div class="placed-list" id="saved-plans-list">
           <p class="empty-hint">배치를 여러 개 저장해 비교해 보세요.</p>
         </div>
+        <div class="seg-3" style="margin-top:8px">
+          <button id="export-data-btn" class="small-button" type="button" title="현재 배치와 금액 내역을 파일로 저장">내보내기</button>
+          <button id="import-file-btn" class="small-button" type="button" title="저장해 둔 파일 불러오기">파일 가져오기</button>
+          <button id="import-text-btn" class="small-button" type="button" title="예전 사이트에서 복사한 글자 붙여넣기">글자 가져오기</button>
+        </div>
+        <input id="import-file-input" type="file" accept=".json,application/json,text/plain" hidden>
       </section>
 
       <section class="panel-section">

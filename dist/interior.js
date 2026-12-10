@@ -1595,6 +1595,106 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
     }
   });
 
+  function parseMaybeJson(val) {
+    if (typeof val === 'string') {
+      try { return JSON.parse(val); } catch { return val; }
+    }
+    return val;
+  }
+
+  function applyImportedData(rawText) {
+    let data;
+    try {
+      data = JSON.parse(String(rawText || '').trim());
+    } catch {
+      alert('올바른 저장 데이터 형식이 아니에요. 복사한 글자나 파일을 다시 확인해 주세요.');
+      return;
+    }
+    if (!data || typeof data !== 'object') {
+      alert('불러올 수 있는 데이터가 없습니다.');
+      return;
+    }
+
+    const furnRaw = parseMaybeJson(data.furniture ?? data[STORAGE_KEY]);
+    const plansRaw = parseMaybeJson(data.savedPlans ?? data[SAVED_PLANS_KEY]);
+    const extraRaw = parseMaybeJson(data.extraCosts ?? data[EXTRA_COSTS_KEY]);
+    const boilerRaw = data.boilerIdx ?? data.boilerDir ?? data[BOILER_STORAGE_KEY];
+
+    let changed = false;
+    if (Array.isArray(furnRaw)) {
+      items = furnRaw;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { /* ignore */ }
+      changed = true;
+    }
+    if (Array.isArray(plansRaw)) {
+      savedPlans = plansRaw;
+      persistSavedPlans();
+      changed = true;
+    }
+    if (Array.isArray(extraRaw) && extraRaw.length) {
+      extraCosts = extraRaw;
+      saveExtraCosts();
+      changed = true;
+    }
+    if (boilerRaw !== undefined && boilerRaw !== null) {
+      const idx = Number(boilerRaw);
+      if (Number.isInteger(idx) && idx >= 0 && idx < BOILER_PRESETS.length) {
+        boilerIdx = idx;
+        try { localStorage.setItem(BOILER_STORAGE_KEY, String(boilerIdx)); } catch { /* ignore */ }
+        changed = true;
+      }
+    }
+
+    if (!changed) {
+      alert('가져올 가구 배치나 금액 내역을 찾지 못했어요.');
+      return;
+    }
+
+    selectedId = null;
+    pushHistory();
+    refreshValidationAndRender();
+    renderSavedPlans();
+    renderBudget();
+    onChange?.(items);
+    onBoilerChange?.(getBoilerPreset());
+    alert('저장 데이터를 성공적으로 불러왔습니다!');
+  }
+
+  $('export-data-btn')?.addEventListener('click', () => {
+    const payload = JSON.stringify({
+      furniture: items,
+      boilerIdx,
+      savedPlans,
+      extraCosts
+    }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `우리집3D_저장데이터_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    navigator.clipboard?.writeText(payload).catch(() => {});
+  });
+
+  $('import-file-btn')?.addEventListener('click', () => {
+    $('import-file-input')?.click();
+  });
+
+  $('import-file-input')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => applyImportedData(reader.result);
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  });
+
+  $('import-text-btn')?.addEventListener('click', () => {
+    const pasted = prompt('예전 사이트에서 복사한 저장 데이터 글자를 붙여넣어(Ctrl+V) 주세요.');
+    if (pasted && pasted.trim()) applyImportedData(pasted);
+  });
+
   selectCatalogType('bed', true);
   pushHistory();
   refreshValidationAndRender();
