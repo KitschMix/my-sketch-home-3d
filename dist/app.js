@@ -423,13 +423,13 @@ function getMintWallTexture(){
   if(mintWallTex)return mintWallTex;
   const c=document.createElement('canvas');c.width=256;c.height=256;
   const ctx=c.getContext('2d');
-  ctx.fillStyle='#dde7e2';ctx.fillRect(0,0,256,256);
-  ctx.strokeStyle='rgba(170,186,180,0.22)';ctx.lineWidth=1;
+  ctx.fillStyle='#c4ddd3';ctx.fillRect(0,0,256,256);
+  ctx.strokeStyle='rgba(128,158,148,0.26)';ctx.lineWidth=1;
   for(let i=0;i<256;i+=4){
     ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,256);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(256,i);ctx.stroke();
   }
-  ctx.fillStyle='rgba(255,255,255,0.12)';
+  ctx.fillStyle='rgba(255,255,255,0.14)';
   for(let y=0;y<256;y+=8)for(let x=(y%16?0:4);x<256;x+=8)ctx.fillRect(x,y,2,2);
   mintWallTex=new THREE.CanvasTexture(c);
   mintWallTex.wrapS=mintWallTex.wrapT=THREE.RepeatWrapping;
@@ -442,7 +442,7 @@ function applyWallTone(tone){
   wallTone=tone;
   if(tone==='mint'){
     materials.wall.map=getMintWallTexture();
-    materials.wall.color.setHex(0xffffff);
+    materials.wall.color.setHex(0xedf7f3);
   }else{
     materials.wall.map=null;
     const hex=tone==='white'?0xfafaf8:(tone==='gray'?0xdce0e2:0xf0eee8);
