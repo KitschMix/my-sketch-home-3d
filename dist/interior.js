@@ -750,9 +750,9 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
 
   function getCurrentSpec() {
     const preset = getPreset(activeType);
-    const w = clamp(Math.round(Number(wInput.value) || preset.w), 20, 500);
-    const d = clamp(Math.round(Number(dInput.value) || preset.d), 20, 500);
-    const hCm = clamp(Math.round(Number(hInput?.value) || Math.round(preset.h * 100)), 20, 235);
+    const w = clamp(Math.round(Number(wInput.value) || preset.w), 10, 500);
+    const d = clamp(Math.round(Number(dInput.value) || preset.d), 10, 500);
+    const hCm = clamp(Math.round(Number(hInput?.value) || Math.round(preset.h * 100)), 10, 235);
     const price = Math.max(0, Number(priceInput?.value) || 0);
     const name = (nameInput.value || '').trim() || preset.name;
     return {
@@ -1499,20 +1499,20 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
   selW.addEventListener('change', () => {
     const item = getSelected();
     if (!item) return;
-    item.w = clamp(Math.round(Number(selW.value) || item.w), 20, 500);
+    item.w = clamp(Math.round(Number(selW.value) || item.w), 10, 500);
     notify();
   });
   selD.addEventListener('change', () => {
     const item = getSelected();
     if (!item) return;
-    item.d = clamp(Math.round(Number(selD.value) || item.d), 20, 500);
+    item.d = clamp(Math.round(Number(selD.value) || item.d), 10, 500);
     notify();
   });
   selH?.addEventListener('change', () => {
     const item = getSelected();
     if (!item) return;
     const defCm = Math.round(getPreset(item.type).h * 100);
-    const hCm = clamp(Math.round(Number(selH.value) || defCm), 20, 235);
+    const hCm = clamp(Math.round(Number(selH.value) || defCm), 10, 235);
     item.h = hCm / 100;
     notify();
   });
