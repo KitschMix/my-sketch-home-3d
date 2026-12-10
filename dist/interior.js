@@ -48,6 +48,7 @@ export const FURNITURE_CATALOG = [
   { type: 'fridge',        name: '냉장고',     w: 60,  d: 66,  h: 1.85, color: '#cfd5d8', stroke: '#576166', icon: '🧊' },
   { type: 'arch_wall',     name: '아치형 가벽', w: 200, d: 10,  h: 2.35, color: '#f3f1eb', stroke: '#4d676e', icon: '⛩' },
   { type: 'tv_set',        name: 'TV다이+TV',  w: 150, d: 40,  h: 0.48, color: '#ffffff', stroke: '#546973', icon: '📺' },
+  { type: 'wall_ac',       name: '벽걸이 에어컨', w: 85, d: 24, h: 0.30, color: '#f7fbfc', stroke: '#3c7a89', icon: '❄️' },
   { type: 'wardrobe',  name: '옷장',       w: 120, d: 60,  h: 1.95, color: '#f4f2ec', stroke: '#7f786c', icon: '🚪' },
   { type: 'table',     name: '식탁',       w: 120, d: 75,  h: 0.74, color: '#f7f5f0', stroke: '#8f8472', icon: '🍽' },
   { type: 'dresser',   name: '서랍장',     w: 80,  d: 45,  h: 0.85, color: '#f7f5f0', stroke: '#8c8376', icon: '📦' },
@@ -1163,6 +1164,12 @@ export function initInterior({ onChange, onBoilerChange, onGo3D }) {
         g.append(svgEl('line', { x1: -item.w / 2 + 6, y1: item.d / 2 - 4, x2: item.w / 2 - 6, y2: item.d / 2 - 4, stroke: item.stroke || '#5a6d72', 'stroke-width': 2.2 }));
       } else if (item.type === 'tvstand' || item.type === 'tv_set') {
         g.append(svgEl('line', { x1: -item.w * 0.38, y1: -3, x2: item.w * 0.38, y2: -3, stroke: '#223137', 'stroke-width': 4.5, 'stroke-linecap': 'round' }));
+      } else if (item.type === 'wall_ac') {
+        // 벽걸이 에어컨: 앞면 송풍구 라인 + 바람 표시
+        g.append(svgEl('line', { x1: -item.w * 0.38, y1: item.d / 2 - 5, x2: item.w * 0.38, y2: item.d / 2 - 5, stroke: '#3c7a89', 'stroke-width': 2.6, 'stroke-linecap': 'round' }));
+        for (const ox of [-item.w * 0.2, 0, item.w * 0.2]) {
+          g.append(svgEl('line', { x1: ox, y1: item.d / 2 - 1, x2: ox, y2: item.d / 2 + 5, stroke: '#5ca4b8', 'stroke-width': 1.6, 'stroke-linecap': 'round' }));
+        }
       } else {
         g.append(svgEl('circle', { cx: 0, cy: item.d / 2 - 7, r: 3, fill: item.stroke || '#5a6d72', opacity: 0.65 }));
       }

@@ -32,6 +32,53 @@
         <input id="wall-height" type="range" min="0.35" max="2.35" step="0.05" value="1.00" aria-label="벽 표시 높이">
         <div class="wall-presets"><button id="low-wall" class="small-button selected" aria-pressed="true">낮은 벽</button><button id="full-wall" class="small-button" aria-pressed="false">전체 높이</button></div>
         <div class="wall-presets"><button id="doors-open-all" class="small-button" type="button">문 모두 열기</button><button id="doors-close-all" class="small-button" type="button">문 모두 닫기</button></div>
+        <div class="setting-group">
+          <span class="setting-label">시간대 조명</span>
+          <div class="seg-3" role="group" aria-label="시간대 조명">
+            <button type="button" class="small-button" data-light="morning">아침</button>
+            <button type="button" class="small-button selected" data-light="afternoon">오후</button>
+            <button type="button" class="small-button" data-light="night">밤(조명)</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">창문 흰색 블라인드</span>
+          <div class="seg-3" role="group" aria-label="창문 블라인드">
+            <button type="button" class="small-button" data-blind="open">올림</button>
+            <button type="button" class="small-button selected" data-blind="half">반만</button>
+            <button type="button" class="small-button" data-blind="closed">내림</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">바닥 마루 색감</span>
+          <div class="seg-3" role="group" aria-label="바닥 마루 색감">
+            <button type="button" class="small-button selected" data-floor="natural">내추럴</button>
+            <button type="button" class="small-button" data-floor="white">화이트</button>
+            <button type="button" class="small-button" data-floor="walnut">월넛</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">벽지 색감</span>
+          <div class="seg-3" role="group" aria-label="벽지 색감">
+            <button type="button" class="small-button selected" data-walltone="ivory">아이보리</button>
+            <button type="button" class="small-button" data-walltone="white">화이트</button>
+            <button type="button" class="small-button" data-walltone="gray">그레이</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">가구 기본 색감</span>
+          <div class="seg-3" role="group" aria-label="가구 기본 색감">
+            <button type="button" class="small-button selected" data-furntone="white">화이트</button>
+            <button type="button" class="small-button" data-furntone="wood">우드</button>
+            <button type="button" class="small-button" data-furntone="charcoal">차콜</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">산책 캐릭터</span>
+          <div class="seg-2" role="group" aria-label="산책 캐릭터 선택">
+            <button type="button" class="small-button selected" data-avatar="male">남자 (178cm · 100kg)</button>
+            <button type="button" class="small-button" data-avatar="female">여자 (160cm · 50kg)</button>
+          </div>
+        </div>
         <label class="switch-row"><span>공간 이름</span><input id="show-labels" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
         <label class="switch-row"><span>기본 설비</span><input id="show-fixtures" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
         <label class="switch-row"><span>배치한 가구</span><input id="show-custom-furniture" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
@@ -112,7 +159,13 @@
       <div id="labels" aria-hidden="true"></div>
       <div class="loading" id="loading"><span class="loading-ring"></span><span>공간을 만들고 있어요</span></div>
       <div class="error-panel" id="error-panel" hidden><h2>3D 화면을 열지 못했어요</h2><p id="error-message">브라우저의 그래픽 가속을 켠 뒤 다시 열어주세요.</p><button onclick="location.reload()">다시 열기</button></div>
-      <div class="stage-bottom"><span class="interaction-hint">드래그 회전 <span>·</span> 휠 확대 <span>·</span> 오른쪽 드래그 이동</span><div class="stage-bottom-actions"><button class="rotate-button" id="walk-toggle" aria-pressed="false"><span aria-hidden="true">▶</span> 산책 재생 (178cm)</button><button class="rotate-button" id="auto-rotate" aria-pressed="false"><span aria-hidden="true">⟳</span> 자동 회전</button></div></div>
+      <div class="stage-bottom"><span class="interaction-hint">드래그 회전 <span>·</span> 휠 확대 <span>·</span> 가구 클릭 열기</span><div class="stage-bottom-actions"><button class="rotate-button" id="walk-toggle" aria-pressed="false"><span aria-hidden="true">▶</span> 산책 시작</button><button class="rotate-button" id="walk-auto-btn" hidden aria-pressed="false">자동 산책</button><button class="rotate-button" id="auto-rotate" aria-pressed="false"><span aria-hidden="true">⟳</span> 자동 회전</button></div></div>
+      <div class="walk-pad-wrap" id="walk-pad-wrap" hidden aria-label="터치 이동 조이스틱">
+        <div class="walk-pad" id="walk-pad">
+          <div class="walk-knob" id="walk-knob"></div>
+        </div>
+        <span class="walk-pad-label">밀어서 걸어다니기</span>
+      </div>
       <div class="scale-note">배치 확인용 3D 모형</div>
       <div class="sr-only" id="live-status" aria-live="polite"></div>
     </section>

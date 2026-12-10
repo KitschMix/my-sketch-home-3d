@@ -134,3 +134,27 @@
 
 .undo-group{display:inline-flex;gap:4px}
 .bar-btn:disabled{opacity:.42;cursor:not-allowed;filter:none}
+
+/* ===== 3D 보기 설정 확장 & 밤 조명 & 터치 조이스틱 ===== */
+.setting-group{margin-top:10px;display:grid;gap:5px}
+.setting-label{font-size:11.5px;font-weight:700;color:#4f666d}
+.seg-3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.seg-2{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.seg-2 .small-button,.seg-3 .small-button{font-size:11.5px;padding:6px 4px;line-height:1.25}
+.stage.night-mode{background:radial-gradient(circle at 50% 42%,#243442 0%,#15202b 72%,#0f171f 100%)}
+.stage.night-mode .stage-heading h2,.stage.night-mode .stage-heading .eyebrow{color:#edf3f5}
+.stage.night-mode .stage-heading p{color:#9eb3bc}
+.stage.night-mode .scale-note{color:#9fb2ba}
+
+.walk-pad-wrap{position:absolute;left:22px;bottom:68px;z-index:8;display:flex;flex-direction:column;align-items:center;gap:6px;user-select:none;-webkit-user-select:none}
+.walk-pad-wrap[hidden]{display:none}
+.walk-pad{width:116px;height:116px;border-radius:50%;background:rgba(24,44,54,.42);backdrop-filter:blur(6px);border:2px solid rgba(255,255,255,.45);box-shadow:0 10px 26px rgba(0,0,0,.22);position:relative;touch-action:none;cursor:grab}
+.walk-pad:active{cursor:grabbing}
+.walk-knob{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#d8e4e7);box-shadow:0 4px 12px rgba(0,0,0,.28);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.walk-pad-label{font-size:11px;font-weight:700;color:#233840;background:rgba(255,255,255,.86);padding:3px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.stage.night-mode .walk-pad-label{background:rgba(20,34,42,.82);color:#e7f0f3}
+@media(max-width:700px){
+  .walk-pad-wrap{left:14px;bottom:62px}
+  .walk-pad{width:104px;height:104px}
+  .walk-knob{width:42px;height:42px}
+}
